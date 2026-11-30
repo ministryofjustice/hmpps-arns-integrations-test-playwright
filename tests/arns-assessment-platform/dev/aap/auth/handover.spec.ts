@@ -1,11 +1,6 @@
 import { test, expect, APIRequestContext } from '@playwright/test';
 import { getToken } from '../../../../../utils/aapClient';
-import {
-  createOasysAssociation,
-  getCoordinatorUrl,
-  getEntity,
-} from '../../../../../utils/coordinator/coordinatorClient';
-import { EntityResponse } from '../../../../../utils/coordinator/coordinatorTypes';
+import { createOasysAssociation, getCoordinatorUrl } from '../../../../../utils/coordinator/coordinatorClient';
 import { getHandoverLink, getHandoverUrl, getModsecError } from '../../../../../utils/handover/handoverClient';
 import { CreateHandoverLinkResponse } from '../../../../../utils/handover/handoverTypes';
 
@@ -34,30 +29,24 @@ test.afterAll(async () => {
   await coordinatorContext.dispose();
 });
 
-test.describe.skip(
+test.describe(
   'Handover API',
   {
     tag: '@dev',
   },
   () => {
-    let assessmentVersion: number;
+    let assessmentVersion: number | null;
     const crn = Math.random().toString().substring(2, 7);
     const oasysPk = Math.floor(Math.random() * 1000000000).toString();
 
     test.beforeEach(async () => {
-      const sanAssessmentId: string = await test.step('OAsys association', async () => {
+      assessmentVersion = await test.step('OAsys association', async () => {
         const oasysResponse = await createOasysAssociation(coordinatorContext, crn, oasysPk);
         expect(oasysResponse).toBeTruthy();
 
-        return oasysResponse.sanAssessmentId;
-      });
+        const sanVersion = oasysResponse.sanAssessmentVersion === 0 ? null : oasysResponse.sanAssessmentVersion;
 
-      assessmentVersion = await test.step('Get entity', async () => {
-        const queryResponse: EntityResponse = await getEntity(coordinatorContext, sanAssessmentId, 'AAP_SAN');
-
-        expect(queryResponse).toBeTruthy();
-        expect(queryResponse).toHaveProperty('sanAssessmentVersion');
-        return queryResponse.sanAssessmentVersion;
+        return sanVersion;
       });
     });
 
@@ -65,7 +54,7 @@ test.describe.skip(
       const handoverResponse: CreateHandoverLinkResponse = await getHandoverLink(
         handoverContext,
         oasysPk,
-        0,
+        null,
         assessmentVersion
       );
 
