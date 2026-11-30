@@ -49,7 +49,6 @@ test.describe(
         return sanVersion;
       });
     });
-  });
 
     test('Get Handover link', async () => {
       const handoverResponse: CreateHandoverLinkResponse = await getHandoverLink(
