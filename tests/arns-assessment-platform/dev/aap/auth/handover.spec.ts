@@ -58,10 +58,11 @@ test.describe(
         assessmentVersion
       );
 
-    expect(handoverResponse).toBeTruthy();
-    expect(handoverResponse.handoverLink).toContain('/handover/');
-  });
-});
+      expect(handoverResponse).toBeTruthy();
+      expect(handoverResponse.handoverLink).toContain('/handover/');
+    });
+  }
+);
 
 // https://dsdmoj.atlassian.net/wiki/spaces/ARN/pages/6150881391/ModSec+-+AAP+Team+Guide#Testing
 test(
