@@ -1,6 +1,6 @@
 import { test, expect, APIRequestContext } from '@playwright/test';
 import { getToken } from '../../../../../utils/aapClient';
-import { createOasysAssociation, getCoordinatorUrl } from '../../../../../utils/coordinator/coordinatorClient';
+import { createOasysAssociationV1, getCoordinatorUrl } from '../../../../../utils/coordinator/coordinatorClient';
 import { getHandoverLink, getHandoverUrl, getModsecError } from '../../../../../utils/handover/handoverClient';
 import { CreateHandoverLinkResponse } from '../../../../../utils/handover/handoverTypes';
 
@@ -41,7 +41,7 @@ test.describe(
 
     test.beforeEach(async () => {
       assessmentVersion = await test.step('OAsys association', async () => {
-        const oasysResponse = await createOasysAssociation(coordinatorContext, crn, oasysPk);
+        const oasysResponse = await createOasysAssociationV1(coordinatorContext, crn, oasysPk);
         expect(oasysResponse).toBeTruthy();
 
         const sanVersion = oasysResponse.sanAssessmentVersion === 0 ? null : oasysResponse.sanAssessmentVersion;

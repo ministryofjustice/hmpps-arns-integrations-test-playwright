@@ -18,6 +18,7 @@ export class TrainingLauncherPage {
   readonly newPeriod: Locator;
   readonly criminogenicNeeds: Locator;
   readonly useMockedCriminogenicNeeds: Locator;
+  readonly community: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -37,6 +38,7 @@ export class TrainingLauncherPage {
     this.newPeriod = page.getByRole('checkbox', { name: 'New Period of Supervision' });
     this.criminogenicNeeds = page.locator('[data-panel-id="criminogenic-needs"]');
     this.useMockedCriminogenicNeeds = page.getByRole('checkbox', { name: 'Use mocked criminogenic needs' });
+    this.community = page.getByRole('radio', { name: 'Community' });
   }
 
   goto = async (scenario: string = 'default') => {
@@ -86,6 +88,7 @@ export class TrainingLauncherPage {
 
   customiseScenarioWithArnsApi = async (crn: string, oasysPk: string) => {
     await this.customiseSubjectDetails(crn, oasysPk);
+    await this.community.setChecked(true);
     await this.criminogenicNeeds.click();
     await this.useMockedCriminogenicNeeds.setChecked(false);
     await this.createSession.click();
@@ -98,7 +101,9 @@ export class TrainingLauncherPage {
 
   startPrivateBetaSAN = async () => {
     await this.goto('sp-private-beta');
-    await this.startSession.click();
+    await this.customise.click();
+    await this.community.setChecked(true);
+    await this.createSession.click();
     await this.targetService.selectOption('strengths-and-needs');
     await this.generateLink.click();
   };

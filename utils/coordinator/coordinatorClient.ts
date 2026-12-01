@@ -17,7 +17,7 @@ export const getCoordinatorUrl = (baseUrl: string): string => {
 
 export const name = 'Test';
 
-export const createOasysAssociation = async (
+export const createOasysAssociationV1 = async (
   request: APIRequestContext,
   crn: string,
   oasysPk: string

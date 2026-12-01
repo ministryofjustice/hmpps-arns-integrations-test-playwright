@@ -3,7 +3,7 @@ import { PrivacyPage } from '../../../../../page-objects/arns-assessment-platfor
 import { getToken } from '../../../../../utils/aapClient';
 import { createHandoverLink, getHandoverUrl } from '../../../../../utils/handover/handoverClient';
 import {
-  createOasysAssociation,
+  createOasysAssociationV1,
   entityVersions,
   getCoordinatorUrl,
   getVersionDate,
@@ -44,7 +44,7 @@ let planVersion: number;
 test.describe.skip('Private beta', () => {
   // }, //   tag: '@dev', // {
   test.beforeEach(async () => {
-    const oasysResponse = await createOasysAssociation(coordinatorContext, crn, oasysPk);
+    const oasysResponse = await createOasysAssociationV1(coordinatorContext, crn, oasysPk);
     await lock(coordinatorContext, oasysPk);
     const previousVersion: PreviousVersionsResponses = await entityVersions(
       coordinatorContext,
