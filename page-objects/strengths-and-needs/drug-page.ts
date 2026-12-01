@@ -47,6 +47,7 @@ export default class DrugPage extends AapPage {
 
     await this.practitionerAnalysis.click();
     await this.practionerAnalysisQuestions();
+    await this.unknown.setChecked(true);
     await this.markAsComplete.click();
     await this.sectionComplete('Drug use');
   }

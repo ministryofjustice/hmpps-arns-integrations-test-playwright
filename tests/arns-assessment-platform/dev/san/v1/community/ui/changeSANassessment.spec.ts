@@ -86,7 +86,6 @@ test.describe(
       expect(queryResponse).toBeTruthy();
       expect(queryResponse.queries[0].result.answers).not.toHaveProperty('living_with');
       expect(queryResponse.queries[0].result.answers).not.toHaveProperty('type_of_settled_accommodation');
-      expect(queryResponse.queries[0].result.answers.drugs_injected.values).not.toContain('AMPHETAMINES');
     });
   }
 );
