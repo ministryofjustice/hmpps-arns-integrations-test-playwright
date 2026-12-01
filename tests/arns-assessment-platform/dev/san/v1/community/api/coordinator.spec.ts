@@ -1,7 +1,7 @@
 import { test, expect, APIRequestContext } from '@playwright/test';
-import { getBaseUrl, getToken } from '../../../../../utils/aapClient';
+import { getBaseUrl, getToken } from '../../../../../../../utils/aapClient';
 import {
-  createOasysAssociation,
+  createOasysAssociationV1,
   entityVersions,
   getCoordinatorUrl,
   getVersionDate,
@@ -10,15 +10,15 @@ import {
   getModsecError,
   getEntity,
   EntityTypeResponse,
-} from '../../../../../utils/coordinator/coordinatorClient';
-import { updateAnswers } from '../../../../../utils/aap/sentencePlan/assessmentCommands';
+} from '../../../../../../../utils/coordinator/coordinatorClient';
+import { updateAnswers } from '../../../../../../../utils/aap/sentencePlan/assessmentCommands';
 import {
   EntityResponse,
   OasysCreateResponse,
   PreviousVersionsResponse,
-} from '../../../../../utils/coordinator/coordinatorTypes';
-import { GroupCommandResult } from '../../../../../utils/aap/assessmentTypes';
-import { softDelete, undelete } from '../../../../../utils/coordinator/client/deleting';
+} from '../../../../../../../utils/coordinator/coordinatorTypes';
+import { GroupCommandResult } from '../../../../../../../utils/aap/assessmentTypes';
+import { softDelete, undelete } from '../../../../../../../utils/coordinator/client/deleting';
 
 let apiContext: APIRequestContext;
 let coordinatorContext: APIRequestContext;
@@ -59,7 +59,7 @@ test.describe(
 
     test.beforeEach(async () => {
       sentencePlanId = await test.step('OAsys association', async () => {
-        const oasysResponse: OasysCreateResponse = await createOasysAssociation(coordinatorContext, crn, oasysPk);
+        const oasysResponse: OasysCreateResponse = await createOasysAssociationV1(coordinatorContext, crn, oasysPk);
         expect(oasysResponse).toBeTruthy();
 
         return oasysResponse.sentencePlanId;

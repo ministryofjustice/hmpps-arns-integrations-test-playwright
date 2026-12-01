@@ -1,20 +1,21 @@
 import { test, expect, APIRequestContext } from '@playwright/test';
-import { getBaseUrl, getToken } from '../../../../../utils/aapClient';
+import { getBaseUrl, getToken } from '../../../../../../../utils/aapClient';
 import {
   entityVersions,
   getCoordinatorUrl,
   getVersionDate,
   getAssociations,
   PreviousVersionsResponses,
-} from '../../../../../utils/coordinator/coordinatorClient';
-import { counterSign, rollback, sign } from '../../../../../utils/coordinator/client/signing';
-import { PreviousVersionsResponse } from '../../../../../utils/coordinator/coordinatorTypes';
+} from '../../../../../../../utils/coordinator/coordinatorClient';
+import { rollback, sign } from '../../../../../../../utils/coordinator/client/signing';
+import { PreviousVersionsResponse } from '../../../../../../../utils/coordinator/coordinatorTypes';
 
 let apiContext: APIRequestContext;
 let coordinatorContext: APIRequestContext;
 const today = getVersionDate();
-const oasysPk = '3173002';
-const name = 'Burley Zieme';
+let lastUpdatedDate = '';
+const oasysPk = '7282419';
+const name = 'Brennon Mayer';
 
 test.beforeAll(async ({ playwright, baseURL }) => {
   apiContext = await playwright.request.newContext({
@@ -52,31 +53,25 @@ test.beforeEach(async () => {
   versions = await test.step('Get previous versions', async () => {
     const queryResponse: PreviousVersionsResponses = (await entityVersions(
       coordinatorContext,
-      association.sentencePlanId
+      association.assessmentId
     )) as PreviousVersionsResponse;
 
     expect(queryResponse).toBeTruthy();
     expect(queryResponse).toHaveProperty('allVersions');
-
-    const planDate =
+    const date =
       Object.entries(queryResponse.allVersions).find(([, e]) => Object.keys(e).includes('planVersion')) ?? [];
-    const planLastUpdatedDate = planDate[0] ?? '';
-    expect(queryResponse.allVersions[planLastUpdatedDate].planVersion.entityType).toBe('AAP_PLAN');
-
-    const assessmentDate =
-      Object.entries(queryResponse.allVersions).find(([, e]) => Object.keys(e).includes('assessmentVersion')) ?? [];
-    const assessmentLastUpdatedDate = assessmentDate[0] ?? '';
-    expect(queryResponse.allVersions[assessmentLastUpdatedDate].assessmentVersion.entityType).toBe('AAP_SAN');
+    lastUpdatedDate = date[0] ?? '';
+    expect(queryResponse.allVersions[lastUpdatedDate].planVersion.entityType).toBe('AAP_PLAN');
 
     return {
-      assessmentVersion: queryResponse.allVersions[assessmentLastUpdatedDate].assessmentVersion.version,
-      planVersion: queryResponse.allVersions[planLastUpdatedDate].planVersion.version,
+      assessmentVersion: queryResponse.allVersions[lastUpdatedDate].assessmentVersion.version,
+      planVersion: queryResponse.allVersions[lastUpdatedDate].planVersion.version,
     };
   });
 });
 
 test(
-  'Coordinator counter signing',
+  'Coordinator self signing',
   {
     tag: '@test',
   },
@@ -91,41 +86,18 @@ test(
 
       expect(queryResponse).toBeTruthy();
       expect(queryResponse.allVersions[today].planVersion.status).toBe('ROLLED_BACK');
-      versions = {
-        assessmentVersion: queryResponse.allVersions[today].assessmentVersion.version,
-        planVersion: queryResponse.allVersions[today].planVersion.version,
-      };
     });
 
     await test.step('Sign plan', async () => {
-      await sign(coordinatorContext, oasysPk, name, 'COUNTERSIGN');
+      await sign(coordinatorContext, oasysPk);
 
-      const queryResponse: PreviousVersionsResponses = (await entityVersions(
+      const queryResponse: PreviousVersionsResponses = await entityVersions(
         coordinatorContext,
         association.sentencePlanId
-      )) as PreviousVersionsResponse;
-
-      expect(queryResponse).toBeTruthy();
-      expect(queryResponse.allVersions[today].planVersion.status).toBe('AWAITING_COUNTERSIGN');
-    });
-
-    await test.step('Counter-sign plan', async () => {
-      await counterSign(
-        coordinatorContext,
-        oasysPk,
-        name,
-        'COUNTERSIGNED',
-        versions.assessmentVersion,
-        versions.planVersion
       );
 
-      const queryResponse: PreviousVersionsResponses = (await entityVersions(
-        coordinatorContext,
-        association.sentencePlanId
-      )) as PreviousVersionsResponse;
-
       expect(queryResponse).toBeTruthy();
-      expect(queryResponse.countersignedVersions[today].planVersion.status).toBe('COUNTERSIGNED');
+      expect(queryResponse.allVersions[today].planVersion.status).toBe('SELF_SIGNED');
     });
   }
 );

@@ -10,6 +10,7 @@ aapToken.json
 ctrf/ctrf-report.json
 assessments.json
 arnsAssessmentToken.json
+.DS_Store
 
 # agent skills
 .agents/

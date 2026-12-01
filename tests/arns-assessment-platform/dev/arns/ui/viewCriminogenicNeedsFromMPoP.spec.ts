@@ -3,7 +3,7 @@ import { PrivacyPage } from '../../../../../page-objects/arns-assessment-platfor
 import { SentencePlanPage } from '../../../../../page-objects/arns-assessment-platform/sentence-plan-page';
 import { CreateGoalPage } from '../../../../../page-objects/arns-assessment-platform/create-goal-page';
 import { AreaOfNeedPage } from '../../../../../page-objects/arns-assessment-platform/area-of-need-page';
-import { MpopPages } from '../../../../../page-objects/oastub-archive/mpop-pages';
+import { MpopPages } from '../../../../../page-objects/arns-assessment-platform/mpop-page';
 
 const crn = 'X998795';
 
