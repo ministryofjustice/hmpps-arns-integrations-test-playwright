@@ -52,7 +52,7 @@ test.describe(
     test('Post Agreemet Print Preview', async ({ page }) => {
       const sentencePlan = new SentencePlanPage(page);
       await expect(sentencePlan.goalTitle).toHaveText(goalTitle);
-      await sentencePlan.agreePlan.click();
+      await sentencePlan.confirmPlan.click();
       await sentencePlan.yesIAgree.click();
       await sentencePlan.save.click();
       await expect(page.getByText('agreed to their plan')).toBeVisible();
