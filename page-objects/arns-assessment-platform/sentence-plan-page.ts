@@ -24,7 +24,7 @@ export class SentencePlanPage {
     this.goalTitle = page.locator('[data-qa="goal-title"]').first();
     this.header = page.locator('[data-qa="plan-header"]');
     this.goalSummary = page.locator('[data-qa="goal-summary-card"]').first();
-    this.confirmPlan = page.getByRole('button', {name: 'Confirm plan'});
+    this.confirmPlan = page.getByRole('button', { name: 'Confirm plan' });
     this.yesIAgree = page.getByRole('radio', { name: 'Yes, I agree' });
     this.save = page.getByRole('button', { name: 'Save' });
     this.planHistory = page.getByRole('link', { name: 'View plan history' });
