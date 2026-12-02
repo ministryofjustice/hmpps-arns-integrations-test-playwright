@@ -41,8 +41,7 @@ const crn = Math.random().toString().substring(2, 7);
 const oasysPk = Math.floor(Math.random() * 1000000000).toString();
 let planVersion: number;
 
-test.describe.skip('Private beta', () => {
-  // }, //   tag: '@dev', // {
+test.describe('Private beta', { tag: '@dev' }, () => {
   test.beforeEach(async () => {
     const oasysResponse = await createOasysAssociationV1(coordinatorContext, crn, oasysPk);
     await lock(coordinatorContext, oasysPk);
@@ -53,7 +52,7 @@ test.describe.skip('Private beta', () => {
     planVersion = previousVersion.allVersions[today].planVersion.version;
   });
 
-  test('should navigate directly to historic version', async ({ page }) => {
+  test('should navigate directly to Sentence Plan historic version', async ({ page }) => {
     const handoverLink = await createHandoverLink(apiContext, planVersion, oasysPk);
     const privacy = new PrivacyPage(page);
 
