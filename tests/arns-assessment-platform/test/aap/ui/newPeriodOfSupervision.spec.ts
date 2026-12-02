@@ -46,7 +46,7 @@ test(
     });
 
     await test.step('agree plan', async () => {
-      await sentencePlan.agreePlan.click();
+      await sentencePlan.confirmPlan.click();
       await sentencePlan.yesIAgree.click();
       await sentencePlan.save.click();
       await expect(page.getByText('agreed to their plan')).toBeVisible();

@@ -6,7 +6,7 @@ export class SentencePlanPage {
   readonly goalTitle: Locator;
   readonly header: Locator;
   readonly goalSummary: Locator;
-  readonly agreePlan: Locator;
+  readonly confirmPlan: Locator;
   readonly yesIAgree: Locator;
   readonly save: Locator;
   readonly planHistory: Locator;
@@ -24,7 +24,7 @@ export class SentencePlanPage {
     this.goalTitle = page.locator('[data-qa="goal-title"]').first();
     this.header = page.locator('[data-qa="plan-header"]');
     this.goalSummary = page.locator('[data-qa="goal-summary-card"]').first();
-    this.agreePlan = page.getByRole('button', { name: 'Agree plan' });
+    this.confirmPlan = page.getByRole('button', { name: 'Confirm plan' });
     this.yesIAgree = page.getByRole('radio', { name: 'Yes, I agree' });
     this.save = page.getByRole('button', { name: 'Save' });
     this.planHistory = page.getByRole('link', { name: 'View plan history' });

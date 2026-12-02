@@ -44,7 +44,7 @@ test.describe(
     test('should agree plan', async ({ page }) => {
       const sentencePlan = new SentencePlanPage(page);
 
-      await sentencePlan.agreePlan.click();
+      await sentencePlan.confirmPlan.click();
       await sentencePlan.yesIAgree.click();
       await sentencePlan.save.click();
       await expect(page.getByText('agreed to their plan')).toBeVisible();
@@ -78,7 +78,7 @@ test.describe(
     test('should agree plan', async ({ page }) => {
       const sentencePlan = new SentencePlanPage(page);
 
-      await sentencePlan.agreePlan.click();
+      await sentencePlan.confirmPlan.click();
       await sentencePlan.yesIAgree.click();
       await sentencePlan.save.click();
       await expect(page.getByText('agreed to their plan')).toBeVisible();
