@@ -9,6 +9,8 @@ import { Counter, Trend } from 'k6/metrics';
  *   3. GET  /training-session-launcher/sessions                     -> _csrf, trainingSessionId of the new session
  *   4. POST /training-session-launcher/sessions action=generateLink -> 302 to the handover service link
  *   5. GET  <handover link>, following redirects through the handover OAuth flow into the target service
+ *   6. Sentence Plan only (SAVE_PROGRESS, default on): confirm the privacy screen if shown, create a goal
+ *      (area of need, goal details) and save one step, then check the plan overview lists the goal
  *
  * Each iteration uses a fresh cookie jar, so it behaves like a new learner with its own preferencesId cookie.
  *
@@ -23,6 +25,8 @@ const BASE_URL = (__ENV.BASE_URL || 'https://arns-assessment-platform-training.h
 const SCENARIO = __ENV.SCENARIO || 'default';
 const TARGET_APPLICATION = __ENV.TARGET_APPLICATION || 'sentence-plan';
 const EXPECTED_LANDING_PATH = __ENV.EXPECTED_LANDING_PATH || '/sentence-plan/';
+const SAVE_PROGRESS = TARGET_APPLICATION === 'sentence-plan' && __ENV.SAVE_PROGRESS !== 'false';
+const AREA_OF_NEED = __ENV.AREA_OF_NEED || 'personal-relationships-and-community';
 
 const VUS = __ENV.VUS ? parseInt(__ENV.VUS) : 1;
 const ITERATIONS = __ENV.ITERATIONS ? parseInt(__ENV.ITERATIONS) : 1;
@@ -38,7 +42,10 @@ const browseDuration = new Trend('launcher_browse_duration', true);
 const createSessionDuration = new Trend('launcher_create_session_duration', true);
 const generateLinkDuration = new Trend('launcher_generate_link_duration', true);
 const handoverFollowDuration = new Trend('launcher_handover_follow_duration', true);
+const createGoalDuration = new Trend('sp_create_goal_duration', true);
+const saveStepDuration = new Trend('sp_save_step_duration', true);
 const journeyFailures = new Counter('launcher_journey_failures');
+const goalsSaved = new Counter('sp_goals_saved');
 
 function buildScenario() {
   if (__ENV.CUSTOM_STAGES) {
@@ -75,12 +82,103 @@ function inputValue(form, name) {
   return form.find(`input[name="${name}"]`).attr('value');
 }
 
+function pageCsrf(res) {
+  return res.status === 200 ? res.html().find('form input[name="_csrf"]').first().attr('value') : undefined;
+}
+
+// Sentence Plan pages live under <origin>/sentence-plan/v1.0/...
+function sentencePlanBase(url) {
+  const match = /^(.*\/sentence-plan\/v[\d.]+)\//.exec(url);
+  return match && match[1];
+}
+
+function saveProgress(landing, jar) {
+  let res = landing;
+
+  group('06 confirm privacy screen', () => {
+    if (!/\/privacy(\?|$)/.test(res.url)) return;
+    res = http.post(
+      res.url,
+      { _csrf: pageCsrf(res), confirm_privacy: 'confirmed', action: 'confirm' },
+      { jar, tags: { name: 'sp_privacy' } }
+    );
+    if (!check(res, { 'privacy: lands on plan': (r) => r.status === 200 && /\/plan\/overview/.test(r.url) })) {
+      abort('privacy', res);
+    }
+  });
+
+  const spBase = sentencePlanBase(res.url);
+  if (!spBase) abort('sentence plan base url', res);
+
+  simulateThinkingTime();
+
+  group('07 create goal', () => {
+    const start = Date.now();
+    const areaUrl = `${spBase}/goal/new/select-area-of-need`;
+    res = http.get(areaUrl, { jar, tags: { name: 'sp_select_area_page' } });
+    res = http.post(
+      areaUrl,
+      { _csrf: pageCsrf(res), area_of_need: AREA_OF_NEED, action: 'continue' },
+      { jar, tags: { name: 'sp_select_area' } }
+    );
+    if (!check(res, { 'goal: area of need accepted': (r) => r.status === 200 && /\/add-goal\//.test(r.url) })) {
+      abort('select area of need', res);
+    }
+
+    res = http.post(
+      res.url,
+      {
+        _csrf: pageCsrf(res),
+        goal_title: `Load test goal ${__VU}-${__ITER}`,
+        is_related_to_other_areas: 'no',
+        can_start_now: 'yes',
+        target_date_option: 'date_in_6_months',
+        custom_target_date: '',
+        action: 'addSteps',
+      },
+      { jar, tags: { name: 'sp_add_goal' } }
+    );
+    createGoalDuration.add(Date.now() - start);
+    if (!check(res, { 'goal: saved and on add steps': (r) => r.status === 200 && /\/add-steps/.test(r.url) })) {
+      abort('add goal', res);
+    }
+  });
+
+  simulateThinkingTime();
+
+  group('08 save step', () => {
+    const start = Date.now();
+    res = http.post(
+      res.url,
+      {
+        _csrf: pageCsrf(res),
+        step_actor_0: 'probation_practitioner',
+        step_description_0: 'Bring ID and proof of address to the next appointment',
+        step_status_0: 'NOT_STARTED',
+        action: 'saveAndContinue',
+      },
+      { jar, tags: { name: 'sp_save_step' } }
+    );
+    saveStepDuration.add(Date.now() - start);
+    if (
+      !check(res, {
+        'step: back on plan overview': (r) => r.status === 200 && /\/plan\/overview/.test(r.url),
+        'step: overview shows the new goal': (r) => /Goals to work on now \(1\)/i.test(r.body || ''),
+      })
+    ) {
+      abort('save step', res);
+    }
+    goalsSaved.add(1);
+  });
+}
+
 export function trainingLauncherJourney() {
   const jar = new http.CookieJar();
   let csrf;
   let seed;
   let trainingSessionId;
   let handoverLink;
+  let landing;
 
   group('01 browse scenario', () => {
     const res = http.get(`${BASE_URL}${LAUNCHER_PATH}/browse?scenario=${SCENARIO}`, {
@@ -176,9 +274,12 @@ export function trainingLauncherJourney() {
     ) {
       abort('follow handover', res);
     }
+    landing = res;
   });
 
   simulateThinkingTime();
+
+  if (SAVE_PROGRESS) saveProgress(landing, jar);
 }
 
 // Lets `k6 run --vus N --iterations N` (which replaces the scenarios block) still run the journey
