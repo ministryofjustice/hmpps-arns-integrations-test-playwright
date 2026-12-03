@@ -29,6 +29,7 @@ The test replays the requests the training session launcher makes, without a bro
 3. `GET /training-session-launcher/sessions`: reads `_csrf` and the new `trainingSessionId`.
 4. `POST /training-session-launcher/sessions` with `action=generateLink`: expects a 302 to the handover service link.
 5. `GET <handover link>`: follows the handover OAuth redirects into the target service (Sentence Plan by default).
+6. Sentence Plan only, unless `SAVE_PROGRESS=false`: confirms the privacy screen if it shows, creates a goal (`select-area-of-need`, then `add-goal`), saves one step (`add-steps`) and checks the plan overview lists 1 goal. This is the "learners save progress" part of the ATE-20 figures.
 
 Each iteration uses a fresh cookie jar, so it behaves like a new learner. No credentials are needed.
 
@@ -56,8 +57,10 @@ cd performance/utils && ./run_k6_training_launcher_local.sh
 | `CUSTOM_STAGES` | unset | JSON stages for a ramping-vus profile; overrides the above |
 | `P90_THRESHOLD` / `P95_THRESHOLD` | `1000` / `2000` (ms) | `http_req_duration` thresholds |
 | `MIN_THINK_TIME` / `MAX_THINK_TIME` | `1` / `3` (s) | Think time between steps |
+| `SAVE_PROGRESS` | on for `sentence-plan` | Set `false` to stop at the Sentence Plan landing page |
+| `AREA_OF_NEED` | `personal-relationships-and-community` | Area of need for the saved goal |
 
-Thresholds: `checks` rate > 99%, `http_req_failed` < 1%, `launcher_journey_failures` = 0, plus the p90/p95 above. Per-step timings are reported as `launcher_browse_duration`, `launcher_create_session_duration`, `launcher_generate_link_duration` and `launcher_handover_follow_duration` (whole redirect chain).
+Thresholds: `checks` rate > 99%, `http_req_failed` < 1%, `launcher_journey_failures` = 0, plus the p90/p95 above. Per-step timings are reported as `launcher_browse_duration`, `launcher_create_session_duration`, `launcher_generate_link_duration` and `launcher_handover_follow_duration` (whole redirect chain). Saving progress adds `sp_create_goal_duration`, `sp_save_step_duration` and the `sp_goals_saved` count.
 
 For capacity planning (ATE-26 comments) a peak FL5 day is roughly 70 to 85 concurrent users. Example load profile, only with agreement:
 `CUSTOM_STAGES='[{"duration":"5m","target":85},{"duration":"20m","target":85},{"duration":"2m","target":0}]' k6 run -e BASE_URL=... performance/tests/trainingLauncher.js`
