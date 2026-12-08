@@ -101,3 +101,11 @@ export interface OasysRollbackRequest {
   sentencePlanVersionNumber?: number;
   userDetails: OasysUserDetails;
 }
+
+export interface ErrorResponse {
+  status: number;
+  errorCode: string;
+  userMessage: string;
+  developerMessage: string;
+  moreInfo: string;
+}
