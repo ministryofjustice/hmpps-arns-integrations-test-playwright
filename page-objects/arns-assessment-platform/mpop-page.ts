@@ -13,7 +13,8 @@ export class MpopPages {
     private topNavCasesLink = page.getByRole('link', { name: 'Cases', exact: true }),
     private crnLink = page.getByRole('link', { name: 'Howe, Silvia' }),
     private riskAndPlanLink = page.getByRole('link', { name: 'Risk and plan' }),
-    private sentencePlanLink = page.getByRole('link', { name: 'View the sentence plan (opens' })
+    private sentencePlanLink = page.getByRole('link', { name: 'View the sentence plan (opens' }),
+    private signInWith = page.getByRole('link', { name: 'Sign in with a NOMIS, nDelius' })
   ) {}
 
   async navigateToMpopLink() {
@@ -21,6 +22,7 @@ export class MpopPages {
   }
 
   async authenticateWithHmppsAuthCredentials() {
+    await this.signInWith.click();
     await this.usernameInput.fill(hmppsAuthUsername);
     await this.passwordInput.fill(hmppsAuthPassword);
     await this.signInButton.click();

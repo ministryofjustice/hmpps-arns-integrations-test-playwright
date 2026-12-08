@@ -31,7 +31,7 @@ export class TrainingLauncherPage {
     this.oasysPk = page.getByRole('textbox', { name: 'OASys Assessment PK' });
     this.spPrivateBeta = page.getByRole('tab', { name: 'SP Private Beta' });
     this.customise = page.getByRole('button', { name: 'Customise scenario' });
-    this.createSession = page.getByRole('button', { name: 'Create session' });
+    this.createSession = page.getByRole('button', { name: 'Create session' }).first();
     this.privateBeta = page.getByRole('checkbox', { name: 'SAN Private Beta' });
     this.targetService = page.locator('[name="targetApplication"]');
     this.scenarioFlags = page.locator('[data-panel-id="flags"]');

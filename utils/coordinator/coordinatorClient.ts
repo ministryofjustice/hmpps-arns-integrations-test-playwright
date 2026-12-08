@@ -6,6 +6,7 @@ import {
   OasysCreateResponse,
   PreviousVersionsResponse,
   UserDetails,
+  ErrorResponse,
 } from './coordinatorTypes';
 
 export const getCoordinatorUrl = (baseUrl: string): string => {
@@ -48,7 +49,7 @@ export const createOasysAssociationV1 = async (
   return await response.json();
 };
 
-export type PreviousVersionsResponses = PreviousVersionsResponse | string;
+export type PreviousVersionsResponses = PreviousVersionsResponse | ErrorResponse;
 
 export type EntityTypeResponse = EntityResponse | string;
 
@@ -59,7 +60,7 @@ export const entityVersions = async (
   const response: APIResponse = await request.get(`/entity/versions/${assessmentUuid}`);
 
   if (response.status() === 404) {
-    return await response.text();
+    return await response.json();
   }
 
   if (!response.ok()) {

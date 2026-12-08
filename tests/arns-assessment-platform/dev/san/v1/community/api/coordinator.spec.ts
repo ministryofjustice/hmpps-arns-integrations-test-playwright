@@ -14,6 +14,7 @@ import {
 import { updateAnswers } from '../../../../../../../utils/aap/sentencePlan/assessmentCommands';
 import {
   EntityResponse,
+  ErrorResponse,
   OasysCreateResponse,
   PreviousVersionsResponse,
 } from '../../../../../../../utils/coordinator/coordinatorTypes';
@@ -118,9 +119,9 @@ test.describe(
         const queryResponse: PreviousVersionsResponses = (await entityVersions(
           coordinatorContext,
           sentencePlanId
-        )) as string;
+        )) as ErrorResponse;
 
-        expect(queryResponse).toBe('No associations found for the provided entityUuid');
+        expect(queryResponse.userMessage).toMatch(/No associations found for entity/);
       });
 
       await test.step('Undelete plan', async () => {
