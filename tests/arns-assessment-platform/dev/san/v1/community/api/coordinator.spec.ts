@@ -68,7 +68,7 @@ test.describe(
           coordinatorContext,
           sentencePlanId,
           'AAP_PLAN'
-        ));
+        )) as EntityResponse;
 
         expect(queryResponse).toBeTruthy();
         expect(queryResponse).toHaveProperty('sentencePlanVersion');
@@ -92,7 +92,7 @@ test.describe(
           coordinatorContext,
           sentencePlanId,
           'AAP_PLAN'
-        ));
+        )) as EntityResponse;
 
         expect(queryResponse).toBeTruthy();
         expect(queryResponse.sentencePlanVersion).not.toBe(planVersion);
@@ -104,7 +104,7 @@ test.describe(
         const queryResponse: PreviousVersionsResponses = (await entityVersions(
           coordinatorContext,
           sentencePlanId
-        ));
+        )) as PreviousVersionsResponse;
 
         expect(queryResponse).toBeTruthy();
         expect(queryResponse.allVersions[today].planVersion.status).toBe('LOCKED');
@@ -116,7 +116,7 @@ test.describe(
         const queryResponse: PreviousVersionsResponses = (await entityVersions(
           coordinatorContext,
           sentencePlanId
-        ));
+        )) as ErrorResponse;
 
         expect(queryResponse.userMessage).toMatch(/No associations found for entity/);
       });
@@ -131,7 +131,7 @@ test.describe(
 
         expect(queryResponse).toBeTruthy();
         expect(queryResponse.allVersions[today].planVersion.status).toBe('LOCKED');
-      });
+      }) as PreviousVersionsResponse;
     });
   }
 );
