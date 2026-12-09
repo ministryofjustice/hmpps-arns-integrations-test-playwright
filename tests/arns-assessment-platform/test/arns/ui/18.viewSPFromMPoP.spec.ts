@@ -19,21 +19,23 @@ test.beforeEach(async ({ page }) => {
   await expect(page).toHaveTitle('Plan - Sentence plan');
 });
 
-test(
-  'should display goals, steps and sentence information',
-  {
-    tag: '@test',
-  },
-  async ({ page }) => {
-    test.setTimeout(15_000);
+test.describe('Private beta', () => {
+  test(
+    'should display goals, steps and sentence information',
+    {
+      tag: '@test',
+    },
+    async ({ page }) => {
+      test.setTimeout(15_000);
 
-    const sentencePlan = new SentencePlanPage(page);
+      const sentencePlan = new SentencePlanPage(page);
 
-    await expect(sentencePlan.header).toContainText(crn);
-    await expect(sentencePlan.goalTitle).toContainText('I will work towards finding accommodation');
-    await expect(sentencePlan.goalSummary).toContainText('Probation practitioner');
+      await expect(sentencePlan.header).toContainText(crn);
+      await expect(sentencePlan.goalTitle).toContainText('I will work towards finding accommodation');
+      await expect(sentencePlan.goalSummary).toContainText('Probation practitioner');
 
-    await sentencePlan.about.click();
-    await expect(page.getByText('Adult Custody < 12m')).toBeVisible();
-  }
-);
+      await sentencePlan.about.click();
+      await expect(page.getByText('Adult Custody < 12m')).toBeVisible();
+    }
+  );
+});
