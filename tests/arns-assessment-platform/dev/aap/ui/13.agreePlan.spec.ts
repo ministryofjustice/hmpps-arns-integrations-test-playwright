@@ -22,40 +22,6 @@ test.afterAll(async () => {
 });
 
 test.describe(
-  'Private beta',
-  {
-    tag: '@dev',
-  },
-  () => {
-    test.beforeEach(async ({ page }) => {
-      const trainingLauncher = new TrainingLauncherPage(page);
-      const privacy = new PrivacyPage(page);
-      await trainingLauncher.startPrivateBeta();
-      await privacy.toPlan();
-
-      await createGoalAndStep(page, apiContext);
-
-      const sentencePlan = new SentencePlanPage(page);
-      const goalTitle = 'I will work towards finding accommodation, so that I am no longer homeless';
-      await page.reload();
-      await expect(sentencePlan.goalTitle).toHaveText(goalTitle);
-    });
-
-    test('should agree plan', async ({ page }) => {
-      const sentencePlan = new SentencePlanPage(page);
-
-      await sentencePlan.agreePlan.click();
-      await sentencePlan.yesIAgree.click();
-      await sentencePlan.save.click();
-      await expect(page.getByText('agreed to their plan')).toBeVisible();
-
-      await sentencePlan.planHistory.click();
-      await expect(page.getByText('Plan agreed')).toBeVisible();
-    });
-  }
-);
-
-test.describe(
   'National rollout',
   {
     tag: '@dev',

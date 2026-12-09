@@ -10,7 +10,7 @@ import {
 import { AssessmentQueryResponse } from '../../../../../../../utils/aap/assessmentTypes';
 
 test.describe(
-  'SAN AAP',
+  'Private beta',
   {
     tag: '@dev',
   },

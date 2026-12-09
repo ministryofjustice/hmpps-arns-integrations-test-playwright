@@ -41,7 +41,7 @@ const crn = Math.random().toString().substring(2, 7);
 const oasysPk = Math.floor(Math.random() * 1000000000).toString();
 let planVersion: number;
 
-test.describe('Private beta', { tag: '@dev' }, () => {
+test.describe('National rollout', { tag: '@dev' }, () => {
   test.beforeEach(async () => {
     const oasysResponse = await createOasysAssociationV1(coordinatorContext, crn, oasysPk);
     await lock(coordinatorContext, oasysPk);
