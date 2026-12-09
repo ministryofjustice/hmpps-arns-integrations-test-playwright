@@ -94,6 +94,8 @@ function sentencePlanBase(url) {
 
 function saveProgress(landing, jar) {
   let res = landing;
+  // Unique per run so the overview check finds this iteration's goal, even if another learner shares the plan
+  const goalTitle = `Load test goal ${__VU}-${__ITER}-${Math.random().toString(36).slice(2, 10)}`;
 
   group('06 confirm privacy screen', () => {
     if (!/\/privacy(\?|$)/.test(res.url)) return;
@@ -129,7 +131,7 @@ function saveProgress(landing, jar) {
       res.url,
       {
         _csrf: pageCsrf(res),
-        goal_title: `Load test goal ${__VU}-${__ITER}`,
+        goal_title: goalTitle,
         is_related_to_other_areas: 'no',
         can_start_now: 'yes',
         target_date_option: 'date_in_6_months',
@@ -163,7 +165,7 @@ function saveProgress(landing, jar) {
     if (
       !check(res, {
         'step: back on plan overview': (r) => r.status === 200 && /\/plan\/overview/.test(r.url),
-        'step: overview shows the new goal': (r) => /Goals to work on now \(1\)/i.test(r.body || ''),
+        'step: overview shows the new goal': (r) => (r.body || '').includes(goalTitle),
       })
     ) {
       abort('save step', res);
