@@ -16,6 +16,9 @@ export class TrainingLauncherPage {
   readonly targetService: Locator;
   readonly scenarioFlags: Locator;
   readonly newPeriod: Locator;
+  readonly criminogenicNeeds: Locator;
+  readonly useMockedCriminogenicNeeds: Locator;
+  readonly community: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -28,16 +31,19 @@ export class TrainingLauncherPage {
     this.oasysPk = page.getByRole('textbox', { name: 'OASys Assessment PK' });
     this.spPrivateBeta = page.getByRole('tab', { name: 'SP Private Beta' });
     this.customise = page.getByRole('button', { name: 'Customise scenario' });
-    this.createSession = page.getByRole('button', { name: 'Create session' });
+    this.createSession = page.getByRole('button', { name: 'Create session' }).first();
     this.privateBeta = page.getByRole('checkbox', { name: 'SAN Private Beta' });
     this.targetService = page.locator('[name="targetApplication"]');
     this.scenarioFlags = page.locator('[data-panel-id="flags"]');
     this.newPeriod = page.getByRole('checkbox', { name: 'New Period of Supervision' });
+    this.criminogenicNeeds = page.locator('[data-panel-id="criminogenic-needs"]');
+    this.useMockedCriminogenicNeeds = page.getByRole('checkbox', { name: 'Use mocked criminogenic needs' });
+    this.community = page.getByRole('radio', { name: 'Community' });
   }
 
   goto = async (scenario: string = 'default') => {
     await this.page.goto(`/training-session-launcher/browse?scenario=${scenario}`);
-    await expect(this.page).toHaveTitle('Assess and plan');
+    await expect(this.page).toHaveTitle('Select a scenario - Training - Assess and plan');
     await expect(this.page.getByRole('heading', { name: 'Select a scenario' })).toBeVisible();
   };
 
@@ -80,6 +86,14 @@ export class TrainingLauncherPage {
     await this.createSession.click();
   };
 
+  customiseScenarioWithArnsApi = async (crn: string, oasysPk: string) => {
+    await this.customiseSubjectDetails(crn, oasysPk);
+    await this.community.setChecked(true);
+    await this.criminogenicNeeds.click();
+    await this.useMockedCriminogenicNeeds.setChecked(false);
+    await this.createSession.click();
+  };
+
   customiseScenarioStubbed = async (crn: string, oasysPk: string) => {
     await this.customiseSubjectDetailsStubbed(crn, oasysPk);
     await this.createSession.click();
@@ -87,7 +101,9 @@ export class TrainingLauncherPage {
 
   startPrivateBetaSAN = async () => {
     await this.goto('sp-private-beta');
-    await this.startSession.click();
+    await this.customise.click();
+    await this.community.setChecked(true);
+    await this.createSession.click();
     await this.targetService.selectOption('strengths-and-needs');
     await this.generateLink.click();
   };
@@ -95,5 +111,38 @@ export class TrainingLauncherPage {
   newPeriodOfSupervision = async () => {
     await this.scenarioFlags.click();
     await this.newPeriod.click();
+  };
+
+  useCriminogenicNeeds = async () => {
+    await this.criminogenicNeeds.click();
+    await this.page.getByRole('checkbox', { name: 'Criminogenic Needs' }).check();
+  };
+
+  getScenarioDetails = async (scenario: string = 'default') => {
+    await this.goto(scenario);
+    const personSection = this.page.locator('section.scenario-picker__section').filter({
+      has: this.page.getByRole('heading', { name: 'Person', exact: true }),
+    });
+    const getPersonDetail = (label: string) =>
+      personSection
+        .locator('.scenario-picker__inline-summary-item')
+        .filter({ has: this.page.locator('dt').getByText(label, { exact: true }) })
+        .locator('dd')
+        .innerText();
+
+    const [personName, personDateOfBirth, personCRN, personOASysPk, PersonPNC] = await Promise.all([
+      getPersonDetail('Name'),
+      getPersonDetail('Date of birth'),
+      getPersonDetail('CRN'),
+      getPersonDetail('OASys'),
+      getPersonDetail('PNC'),
+    ]);
+    return {
+      personName,
+      personDateOfBirth,
+      personCRN,
+      personOASysPk,
+      PersonPNC,
+    };
   };
 }
