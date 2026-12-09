@@ -18,11 +18,11 @@ async function fetchAndSaveToken(
     clientId = envClientId!;
     clientSecret = envClientSecret!;
   } else {
-    clientId = execSync(scriptClientId).toString().trim();
-    clientSecret = execSync(scriptClientSecret).toString().trim();
+    clientId = execSync(scriptClientId!).toString().trim();
+    clientSecret = execSync(scriptClientSecret!).toString().trim();
   }
 
-  const tokenUrl = process.env.TOKEN_URL;
+  const tokenUrl = process.env.TOKEN_URL!;
   const params = new URLSearchParams();
   params.append('grant_type', 'client_credentials');
 

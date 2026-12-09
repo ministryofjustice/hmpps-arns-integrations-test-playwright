@@ -54,7 +54,7 @@ test.beforeEach(async () => {
     const queryResponse: PreviousVersionsResponses = (await entityVersions(
       coordinatorContext,
       association.assessmentId
-    )) as PreviousVersionsResponse;;
+    )) as PreviousVersionsResponse;
 
     expect(queryResponse).toBeTruthy();
     expect(queryResponse).toHaveProperty('allVersions');
@@ -82,7 +82,7 @@ test(
       const queryResponse: PreviousVersionsResponses = (await entityVersions(
         coordinatorContext,
         association.sentencePlanId
-      )) as PreviousVersionsResponse;;
+      )) as PreviousVersionsResponse;
 
       expect(queryResponse).toBeTruthy();
       expect(queryResponse.allVersions[today].planVersion.status).toBe('ROLLED_BACK');

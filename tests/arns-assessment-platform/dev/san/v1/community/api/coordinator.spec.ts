@@ -127,11 +127,11 @@ test.describe(
         const queryResponse: PreviousVersionsResponses = (await entityVersions(
           coordinatorContext,
           sentencePlanId
-        ));
+        )) as PreviousVersionsResponse;
 
         expect(queryResponse).toBeTruthy();
         expect(queryResponse.allVersions[today].planVersion.status).toBe('LOCKED');
-      }) as PreviousVersionsResponse;
+      });
     });
   }
 );
