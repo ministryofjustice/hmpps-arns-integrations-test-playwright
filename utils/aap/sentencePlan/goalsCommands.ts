@@ -2,7 +2,6 @@ import { APIRequestContext, APIResponse } from '@playwright/test';
 import { AddCollectionItemCommandResult, CreateCollectionResult } from '../assessmentTypes';
 import { crn } from './assessmentCommands';
 
-
 export async function createGoalsCollection(request: APIRequestContext, assessmentUuid: string): Promise<string> {
   const response: APIResponse = await request.post('/command', {
     data: {
