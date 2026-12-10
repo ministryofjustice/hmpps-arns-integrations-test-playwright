@@ -4,6 +4,7 @@ import {
   createOasysAssociationV1,
   entityVersions,
   getCoordinatorUrl,
+  getVersionDate,
   lock,
   PreviousVersionsResponses,
   getModsecError,
@@ -22,6 +23,9 @@ import { softDelete, undelete } from '../../../../../../../utils/coordinator/cli
 
 let apiContext: APIRequestContext;
 let coordinatorContext: APIRequestContext;
+const today = getVersionDate();
+const crn = Math.random().toString().substring(2, 7);
+const oasysPk = Math.floor(Math.random() * 1000000000).toString();
 
 test.beforeAll(async ({ playwright, baseURL }) => {
   apiContext = await playwright.request.newContext({

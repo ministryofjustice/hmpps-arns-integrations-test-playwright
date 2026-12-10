@@ -1,7 +1,6 @@
 import { APIRequestContext, APIResponse } from '@playwright/test';
 import { CreateCollectionResult } from '../assessmentTypes';
-
-const crn = Math.random().toString().substring(2, 7);
+import { crn } from './assessmentCommands';
 
 export async function createStepsCollection(
   request: APIRequestContext,
