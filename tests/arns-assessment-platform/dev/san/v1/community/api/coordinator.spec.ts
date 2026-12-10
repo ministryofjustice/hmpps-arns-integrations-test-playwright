@@ -4,7 +4,6 @@ import {
   createOasysAssociationV1,
   entityVersions,
   getCoordinatorUrl,
-  getVersionDate,
   lock,
   PreviousVersionsResponses,
   getModsecError,
