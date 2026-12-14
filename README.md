@@ -29,9 +29,7 @@ These can be later expanded in the playwright.config file.
 
 ## Running the tests
 
-Note: When running locally on to Dev or Test there have been some instances where the tests were failing due to "Test timeout while running "beforeEach" hook."
-These are not happeing in the pipeline. 
-We have added a LOCAL_RUN=1 flag which increases the timeout values. This has been added to test:ui and dev:ui, but you can prefix the other npm run varients as needed. 
+Note: When running locally on to Dev or Test there have been some instances where the tests were failing due to "Test timeout while running "beforeEach" hook." These are not happeing in the pipeline. When running locally against Dev or Test, use `LOCAL_RUN=1` to increase the default timeouts. The `test:ui` and `dev:ui` scripts already set this flag.
 
 ### CI
 
@@ -78,6 +76,12 @@ Ability for other projects consume e2e test projects in GitHub Actions. [Accessi
 To open last HTML report run: npx playwright show-report
 
 ## Contributing to playwright-api-test-demo
+
+### UI test fixtures
+
+Import `test` and `expect` from [the shared UI fixtures](./tests/fixtures/ui.ts), or from [the API-backed UI fixtures](./tests/fixtures/ui-api.ts) if the test needs an authenticated API context, a historic handover link, or a plan prepopulated with a goal. Request page objects and setup fixtures in the test's arguments so Playwright sets up only the dependencies it needs. Shared fixtures are test-scoped, and API contexts are disposed after each test.
+
+For setup unique to a spec, use [Playwright's `test.extend()`](https://playwright.dev/docs/test-fixtures) to compose the shared fixtures or override a page fixture with the scenario's entry steps. Keep the actions and assertions under test in the test body.
 
 ### Linting
 

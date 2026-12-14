@@ -1,20 +1,12 @@
-import { expect, test } from '@playwright/test';
-import { TrainingLauncherPage } from '../../../../../page-objects/arns-assessment-platform/training-launcher-page';
-import { PrivacyPage } from '../../../../../page-objects/arns-assessment-platform/privacy-page';
-import { SentencePlanPage } from '../../../../../page-objects/arns-assessment-platform/sentence-plan-page';
-import { PreviousVersionsPage } from '../../../../../page-objects/arns-assessment-platform/previous-versions-page';
+import { expect, test as base } from '../../../../fixtures/ui';
 
-test.beforeEach(async ({ page }) => {
-  const trainingLauncher = new TrainingLauncherPage(page);
-  const privacy = new PrivacyPage(page);
-
-  await trainingLauncher.customiseScenario('F286273', '6019199');
-  await trainingLauncher.generateLink.click();
-
-  await expect(page).toHaveTitle('Close other applications - Sentence plan');
-  await privacy.confirmPrivacy.click();
-  await privacy.confirm.click();
-  await expect(page).toHaveTitle('Plan - Sentence plan');
+const test = base.extend({
+  sentencePlan: async ({ trainingLauncher, privacy, sentencePlan }, use) => {
+    await trainingLauncher.customiseScenario('F286273', '6019199');
+    await trainingLauncher.generateLink.click();
+    await privacy.toPlan();
+    await use(sentencePlan);
+  },
 });
 
 test(
@@ -22,10 +14,7 @@ test(
   {
     tag: '@test',
   },
-  async ({ page }) => {
-    const sentencePlan = new SentencePlanPage(page);
-    const previousVersions = new PreviousVersionsPage(page);
-
+  async ({ sentencePlan, previousVersions, page }) => {
     await sentencePlan.viewPreviousVersions.click();
 
     const sentencePlanVersion = page.waitForEvent('popup');
@@ -42,10 +31,7 @@ test(
   {
     tag: '@test',
   },
-  async ({ page }) => {
-    const sentencePlan = new SentencePlanPage(page);
-    const previousVersions = new PreviousVersionsPage(page);
-
+  async ({ sentencePlan, previousVersions, page }) => {
     await sentencePlan.viewPreviousVersions.click();
 
     const assessmentVersion = page.waitForEvent('popup');

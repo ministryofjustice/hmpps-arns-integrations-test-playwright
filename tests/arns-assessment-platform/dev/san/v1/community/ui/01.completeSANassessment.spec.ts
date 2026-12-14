@@ -1,7 +1,4 @@
-import { expect, test } from '@playwright/test';
-import { StrengthsAndNeedsPage } from '../../../../../../../page-objects/strengths-and-needs/strengths-and-needs-pages';
-import { TrainingLauncherPage } from '../../../../../../../page-objects/arns-assessment-platform/training-launcher-page';
-import { PrivacyPage } from '../../../../../../../page-objects/arns-assessment-platform/privacy-page';
+import { expect, test } from '../../../../../../fixtures/ui';
 
 test.describe(
   'Private beta',
@@ -9,22 +6,9 @@ test.describe(
     tag: '@dev',
   },
   () => {
-    test.beforeEach(async ({ page }) => {
-      const trainingLauncher = new TrainingLauncherPage(page);
-      const privacy = new PrivacyPage(page);
+    test.describe.configure({ timeout: 60_000 });
 
-      await trainingLauncher.startPrivateBetaSAN();
-
-      await expect(page).toHaveTitle('Close other applications - Strengths and needs');
-      await privacy.confirmPrivacy.click();
-      await privacy.confirm.click();
-      expect(await page.title()).toContain('Strengths and needs');
-    });
-
-    test('complete a strengths and needs assessment', async ({ page }) => {
-      test.setTimeout(60_000);
-      const strengthsAndNeedsPage = new StrengthsAndNeedsPage(page);
-
+    test('complete a strengths and needs assessment', async ({ privateBetaAssessment: strengthsAndNeedsPage }) => {
       await strengthsAndNeedsPage.accommodation.complete();
 
       await strengthsAndNeedsPage.employmentAndEducation.click();
