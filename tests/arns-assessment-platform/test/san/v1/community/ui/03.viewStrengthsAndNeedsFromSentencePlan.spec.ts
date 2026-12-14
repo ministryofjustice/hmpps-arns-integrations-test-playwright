@@ -1,20 +1,11 @@
-import { expect, test as base } from '../../../../../../fixtures/ui';
-
-const test = base.extend({
-  sentencePlan: async ({ trainingLauncher, privacy, sentencePlan }, use) => {
-    await trainingLauncher.customiseScenarioWithArnsApi('Y091938', '4204072');
-    await trainingLauncher.generateLink.click();
-    await privacy.toPlan();
-    await use(sentencePlan);
-  },
-});
+import { expect, test } from '../../../../../../fixtures/ui';
 
 test(
   'should view Strengths and Needs assessment information as private beta user',
   {
     tag: '@test',
   },
-  async ({ sentencePlan, page, createGoal, areaOfNeed }) => {
+  async ({ sentencePlanWithArnsApiData: sentencePlan, page, createGoal, areaOfNeed }) => {
     await sentencePlan.createGoal.click();
     await areaOfNeed.select('Accommodation');
     await expect(page).toHaveTitle('Add goal details - Sentence plan');
@@ -33,7 +24,7 @@ test(
   {
     tag: '@test',
   },
-  async ({ sentencePlan, about }) => {
+  async ({ sentencePlanWithArnsApiData: sentencePlan, about }) => {
     await sentencePlan.about.click();
     await about.alcoholUse.click();
 

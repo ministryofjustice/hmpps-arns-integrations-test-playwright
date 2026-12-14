@@ -23,6 +23,9 @@ export type UiFixtures = {
   strengthsAndNeedsPage: StrengthsAndNeedsPage;
   nationalRolloutPlan: SentencePlanPage;
   printPreviewPlan: SentencePlanPage;
+  previousVersionsPlan: SentencePlanPage;
+  newPeriodOfSupervisionPlan: SentencePlanPage;
+  sentencePlanWithArnsApiData: SentencePlanPage;
   privateBetaAssessment: StrengthsAndNeedsPage;
   mpopCrn: string;
   mpopSentencePlan: SentencePlanPage;
@@ -69,6 +72,26 @@ export const test = base.extend<UiFixtures>({
     await createGoal.createGoalNoAON(PrintPreviewPage.printPreviewGoalTitle);
     await addSteps.addStep();
     await use(nationalRolloutPlan);
+  },
+  previousVersionsPlan: async ({ privacy, sentencePlan, trainingLauncher }, use) => {
+    await trainingLauncher.customiseScenario('F286273', '6019199');
+    await trainingLauncher.generateLink.click();
+    await privacy.toPlan();
+    await use(sentencePlan);
+  },
+  newPeriodOfSupervisionPlan: async ({ privacy, sentencePlan, trainingLauncher }, use) => {
+    await trainingLauncher.customiseSubjectDetails('I503813', '9640494');
+    await trainingLauncher.newPeriodOfSupervision();
+    await trainingLauncher.createSession.click();
+    await trainingLauncher.generateLink.click();
+    await privacy.toPlan();
+    await use(sentencePlan);
+  },
+  sentencePlanWithArnsApiData: async ({ privacy, sentencePlan, trainingLauncher }, use) => {
+    await trainingLauncher.customiseScenarioWithArnsApi('Y091938', '4204072');
+    await trainingLauncher.generateLink.click();
+    await privacy.toPlan();
+    await use(sentencePlan);
   },
   privateBetaAssessment: async ({ privacy, strengthsAndNeedsPage, trainingLauncher }, use) => {
     await trainingLauncher.startPrivateBetaSAN();

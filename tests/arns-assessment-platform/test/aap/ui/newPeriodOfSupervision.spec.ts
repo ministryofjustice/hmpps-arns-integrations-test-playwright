@@ -1,15 +1,4 @@
-import { expect, test as base } from '../../../../fixtures/ui';
-
-const test = base.extend({
-  sentencePlan: async ({ trainingLauncher, privacy, sentencePlan }, use) => {
-    await trainingLauncher.customiseSubjectDetails('I503813', '9640494');
-    await trainingLauncher.newPeriodOfSupervision();
-    await trainingLauncher.createSession.click();
-    await trainingLauncher.generateLink.click();
-    await privacy.toPlan();
-    await use(sentencePlan);
-  },
-});
+import { expect, test } from '../../../../fixtures/ui';
 
 test.describe('National rollout', () => {
   test.describe.configure({ timeout: 20_000 });
@@ -19,7 +8,7 @@ test.describe('National rollout', () => {
     {
       tag: '@test',
     },
-    async ({ sentencePlan, page, createGoal, areaOfNeed, addSteps }) => {
+    async ({ newPeriodOfSupervisionPlan: sentencePlan, page, createGoal, areaOfNeed, addSteps }) => {
       const goalTitle = 'new period of supervision';
 
       await test.step('create goal', async () => {

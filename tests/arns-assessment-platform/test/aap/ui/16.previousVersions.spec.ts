@@ -1,20 +1,11 @@
-import { expect, test as base } from '../../../../fixtures/ui';
-
-const test = base.extend({
-  sentencePlan: async ({ trainingLauncher, privacy, sentencePlan }, use) => {
-    await trainingLauncher.customiseScenario('F286273', '6019199');
-    await trainingLauncher.generateLink.click();
-    await privacy.toPlan();
-    await use(sentencePlan);
-  },
-});
+import { expect, test } from '../../../../fixtures/ui';
 
 test(
   'should view sentence plan previous version as private beta user',
   {
     tag: '@test',
   },
-  async ({ sentencePlan, previousVersions, page }) => {
+  async ({ previousVersionsPlan: sentencePlan, previousVersions, page }) => {
     await sentencePlan.viewPreviousVersions.click();
 
     const sentencePlanVersion = page.waitForEvent('popup');
@@ -31,7 +22,7 @@ test(
   {
     tag: '@test',
   },
-  async ({ sentencePlan, previousVersions, page }) => {
+  async ({ previousVersionsPlan: sentencePlan, previousVersions, page }) => {
     await sentencePlan.viewPreviousVersions.click();
 
     const assessmentVersion = page.waitForEvent('popup');

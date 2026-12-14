@@ -1,5 +1,6 @@
 import { expect, type APIRequest, type APIRequestContext } from '@playwright/test';
 import type { SentencePlanPage } from '../../page-objects/arns-assessment-platform/sentence-plan-page';
+import { createAccommodation, createDrugs } from '../../page-objects/arns-assessment-platform/api/setup-assessment';
 import { createGoalAndStep } from '../../page-objects/arns-assessment-platform/api/setup-plan';
 import { getBaseUrl, getToken } from '../../utils/aapClient';
 import {
@@ -19,6 +20,8 @@ type UiApiFixtures = {
   historicPlanUrl: string;
   historicAssessmentUrl: string;
   planWithGoal: SentencePlanPage;
+  assessmentWithDrugs: string;
+  assessmentWithAccommodation: string;
 };
 
 async function withApiContext(
@@ -93,6 +96,14 @@ export const test = uiTest.extend<UiApiFixtures>({
       'I will work towards finding accommodation, so that I am no longer homeless'
     );
     await use(nationalRolloutPlan);
+  },
+  assessmentWithDrugs: async ({ aapApi, privateBetaAssessment }, use) => {
+    await use(await createDrugs(privateBetaAssessment.page, aapApi));
+  },
+  assessmentWithAccommodation: async ({ aapApi, privateBetaAssessment }, use) => {
+    const assessmentId = await createAccommodation(privateBetaAssessment.page, aapApi);
+    await privateBetaAssessment.page.reload();
+    await use(assessmentId);
   },
 });
 

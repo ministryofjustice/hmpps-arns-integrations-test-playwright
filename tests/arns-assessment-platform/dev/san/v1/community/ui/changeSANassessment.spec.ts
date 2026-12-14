@@ -1,21 +1,6 @@
 import { queryAssessment } from '../../../../../../../utils/aapClient';
-import {
-  createDrugs,
-  createAccommodation,
-} from '../../../../../../../page-objects/arns-assessment-platform/api/setup-assessment';
 import type { AssessmentQueryResponse } from '../../../../../../../utils/aap/assessmentTypes';
-import { expect, test as base } from '../../../../../../fixtures/ui-api';
-
-const test = base.extend<{ assessmentWithDrugs: string; assessmentWithAccommodation: string }>({
-  assessmentWithDrugs: async ({ aapApi, privateBetaAssessment }, use) => {
-    await use(await createDrugs(privateBetaAssessment.page, aapApi));
-  },
-  assessmentWithAccommodation: async ({ aapApi, privateBetaAssessment }, use) => {
-    const assessmentId = await createAccommodation(privateBetaAssessment.page, aapApi);
-    await privateBetaAssessment.page.reload();
-    await use(assessmentId);
-  },
-});
+import { expect, test } from '../../../../../../fixtures/ui-api';
 
 test.describe(
   'Private beta',
