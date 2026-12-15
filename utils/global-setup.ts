@@ -50,25 +50,7 @@ async function globalSetup() {
 
     const { SOURCE } = process.env;
 
-    if (SOURCE === undefined) {
-      await fetchAndSaveToken(
-        'AAP',
-        path.resolve(__dirname, 'aapToken.json'),
-        process.env.AAP_CLIENT_ID,
-        process.env.AAP_CLIENT_SECRET,
-        process.env.AAP_CLIENT_ID_SCRIPT,
-        process.env.AAP_CLIENT_SECRET_SCRIPT
-      );
-
-      await fetchAndSaveToken(
-        'ARNS Assessment',
-        path.resolve(__dirname, 'arnsAssessmentToken.json'),
-        process.env.ARNS_ASSESSMENT_CLIENT_ID,
-        process.env.ARNS_ASSESSMENT_CLIENT_SECRET,
-        process.env.ARNS_ASSESSMENT_CLIENT_ID_SCRIPT,
-        process.env.ARNS_ASSESSMENT_CLIENT_SECRET_SCRIPT
-      );
-    } else if (SOURCE === 'AAP' || SOURCE === 'SAN') {
+    if (SOURCE === undefined || SOURCE === 'AAP' || SOURCE === 'SAN') {
       await fetchAndSaveToken(
         'AAP',
         path.resolve(__dirname, 'aapToken.json'),
