@@ -19,9 +19,9 @@ jobs:
     runs-on: [ self-hosted, hmpps-github-actions-runner ]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: lts/*
 
@@ -68,7 +68,7 @@ jobs:
 
       - name: Slack notification
         if: failure()
-        uses: slackapi/slack-github-action@v3.0.3
+        uses: slackapi/slack-github-action@0d95c9a7becc1e6e297d76df9bc735c44f4cbcbc
         env:
           SLACK_CHANNEL: ${{ inputs.channel_id }}
           REPO_NAME: ${{ github.repository }}
