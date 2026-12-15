@@ -43,7 +43,6 @@ This is a catalogue for the Tests in this repository. It lists the name, where t
 
 | Test | Location | Environment | Description |
 | --- | --- | --- | --- |
-| [Coordinator Self Signing](tests/arns-assessment-platform/test/san/v1/community/api/coordinator.self-sign.spec.ts#L73) | `tests/arns-assessment-platform/test/san/v1/community/api/coordinator.self-sign.spec.ts` | Test | Automated Playwright scenario: Coordinator self signing. |
 
 ## Sentence Plan Regression
 
