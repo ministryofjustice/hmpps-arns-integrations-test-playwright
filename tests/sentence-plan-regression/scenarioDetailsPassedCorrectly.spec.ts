@@ -1,13 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
-import { TrainingLauncherPage } from '../../page-objects/arns-assessment-platform/training-launcher-page';
-import { PrivacyPage } from '../../page-objects/arns-assessment-platform/privacy-page';
-import { SentencePlanPage } from '../../page-objects/arns-assessment-platform/sentence-plan-page';
+import { expect, test, type UiFixtures } from '../fixtures/ui';
 
-const verifyPersonDetailsArePassedThrough = async (page: Page, scenario: string) => {
-  const trainingLauncher = new TrainingLauncherPage(page);
-  const privacy = new PrivacyPage(page);
-  const sentencePlan = new SentencePlanPage(page);
-
+const verifyPersonDetailsArePassedThrough = async (
+  { trainingLauncher, privacy, sentencePlan }: Pick<UiFixtures, 'trainingLauncher' | 'privacy' | 'sentencePlan'>,
+  scenario: string
+) => {
   const personDetails = await trainingLauncher.getScenarioDetails(scenario);
   await trainingLauncher.generateHandoverLink();
 
@@ -18,7 +14,7 @@ const verifyPersonDetailsArePassedThrough = async (page: Page, scenario: string)
     personDetails.personDateOfBirth,
   ];
 
-  await expect(page).toHaveTitle('Close other applications - Sentence plan');
+  await expect(privacy.page).toHaveTitle('Close other applications - Sentence plan');
 
   for (const detail of subjectDetails) {
     await privacy.checkSubjectDetails(detail);
@@ -41,16 +37,16 @@ test.describe(
     tag: '@reg',
   },
   () => {
-    test('Default scenario', async ({ page }) => {
-      await verifyPersonDetailsArePassedThrough(page, 'default');
+    test('Default scenario', async ({ trainingLauncher, privacy, sentencePlan }) => {
+      await verifyPersonDetailsArePassedThrough({ trainingLauncher, privacy, sentencePlan }, 'default');
     });
 
-    test('National Rollout', async ({ page }) => {
-      await verifyPersonDetailsArePassedThrough(page, 'sp-national-rollout');
+    test('National Rollout', async ({ trainingLauncher, privacy, sentencePlan }) => {
+      await verifyPersonDetailsArePassedThrough({ trainingLauncher, privacy, sentencePlan }, 'sp-national-rollout');
     });
 
-    test('Private Beta', async ({ page }) => {
-      await verifyPersonDetailsArePassedThrough(page, 'sp-private-beta');
+    test('Private Beta', async ({ trainingLauncher, privacy, sentencePlan }) => {
+      await verifyPersonDetailsArePassedThrough({ trainingLauncher, privacy, sentencePlan }, 'sp-private-beta');
     });
   }
 );

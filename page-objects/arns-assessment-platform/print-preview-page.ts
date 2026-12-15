@@ -1,6 +1,7 @@
 import { expect, Locator, Page } from '@playwright/test';
 
 export class PrintPreviewPage {
+  static readonly printPreviewGoalTitle = 'I will work towards finding accommodation, so that I am no longer homeless';
   readonly page: Page;
   readonly printHeader: Locator;
   readonly exportPDF: Locator;

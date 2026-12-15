@@ -1,13 +1,6 @@
-import { APIRequestContext, expect, test } from '@playwright/test';
-import { StrengthsAndNeedsPage } from '../../../../../../../page-objects/strengths-and-needs/strengths-and-needs-pages';
-import { TrainingLauncherPage } from '../../../../../../../page-objects/arns-assessment-platform/training-launcher-page';
-import { PrivacyPage } from '../../../../../../../page-objects/arns-assessment-platform/privacy-page';
-import { getBaseUrl, getToken, queryAssessment } from '../../../../../../../utils/aapClient';
-import {
-  createDrugs,
-  createAccommodation,
-} from '../../../../../../../page-objects/arns-assessment-platform/api/setup-assessment';
-import { AssessmentQueryResponse } from '../../../../../../../utils/aap/assessmentTypes';
+import { queryAssessment } from '../../../../../../../utils/aapClient';
+import type { AssessmentQueryResponse } from '../../../../../../../utils/aap/assessmentTypes';
+import { expect, test } from '../../../../../../fixtures/ui-api';
 
 test.describe(
   'Private beta',
@@ -15,34 +8,11 @@ test.describe(
     tag: '@dev',
   },
   () => {
-    let apiContext: APIRequestContext;
-    let assessmentId: string;
-
-    test.beforeAll(async ({ playwright, baseURL }) => {
-      apiContext = await playwright.request.newContext({
-        baseURL: getBaseUrl(baseURL),
-        extraHTTPHeaders: {
-          Authorization: `Bearer ${getToken()}`,
-          'Content-Type': 'application/json',
-        },
-      });
-    });
-
-    test.afterAll(async () => {
-      await apiContext.dispose();
-    });
-
-    test.beforeEach(async ({ page }) => {
-      const trainingLauncher = new TrainingLauncherPage(page);
-      const privacy = new PrivacyPage(page);
-      await trainingLauncher.startPrivateBetaSAN();
-      await privacy.toSan();
-    });
-
-    test('change drugs on a strengths and needs assessment', async ({ page }) => {
-      assessmentId = await createDrugs(page, apiContext);
-      const strengthsAndNeedsPage = new StrengthsAndNeedsPage(page);
-
+    test('change drugs on a strengths and needs assessment', async ({
+      assessmentWithDrugs: assessmentId,
+      privateBetaAssessment: strengthsAndNeedsPage,
+      aapApi,
+    }) => {
       await strengthsAndNeedsPage.drugUse.click();
       await strengthsAndNeedsPage.back.click();
       await expect(strengthsAndNeedsPage.drug.drugMisused).toBeChecked();
@@ -55,7 +25,7 @@ test.describe(
         strengthsAndNeedsPage.page.getByRole('heading', { name: 'Benzodiazepines (including diazepam, temazepam)' })
       ).toBeVisible();
 
-      const queryResponse = (await queryAssessment(apiContext, assessmentId)) as AssessmentQueryResponse;
+      const queryResponse = (await queryAssessment(aapApi, assessmentId)) as AssessmentQueryResponse;
 
       expect(queryResponse).toBeTruthy();
       expect(queryResponse.queries[0].result.answers.select_misused_drugs.values).not.toContain('AMPHETAMINES');
@@ -68,11 +38,11 @@ test.describe(
       expect(queryResponse.queries[0].result.answers).not.toHaveProperty('drugs_injected');
     });
 
-    test('change accommodation on a strengths and needs assessment', async ({ page }) => {
-      assessmentId = await createAccommodation(page, apiContext);
-      await page.reload();
-      const strengthsAndNeedsPage = new StrengthsAndNeedsPage(page);
-
+    test('change accommodation on a strengths and needs assessment', async ({
+      assessmentWithAccommodation: assessmentId,
+      privateBetaAssessment: strengthsAndNeedsPage,
+      aapApi,
+    }) => {
       await strengthsAndNeedsPage.back.click();
       await expect(strengthsAndNeedsPage.accommodation.homeowner).toBeChecked();
       await strengthsAndNeedsPage.accommodation.temporary.setChecked(true);
@@ -81,7 +51,7 @@ test.describe(
       await strengthsAndNeedsPage.saveAndContinue.click();
       await expect(strengthsAndNeedsPage.page.getByText(/accommodation suitable/).first()).toBeVisible();
 
-      const queryResponse = (await queryAssessment(apiContext, assessmentId)) as AssessmentQueryResponse;
+      const queryResponse = (await queryAssessment(aapApi, assessmentId)) as AssessmentQueryResponse;
 
       expect(queryResponse).toBeTruthy();
       expect(queryResponse.queries[0].result.answers).not.toHaveProperty('living_with');
