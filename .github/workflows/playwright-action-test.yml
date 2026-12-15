@@ -12,8 +12,6 @@ on:
         required: false
         default: 'main'
         type: string
-  schedule:
-    - cron: '45 7 * * 1-5'
 jobs:
   send-notification:
     name: Integration tests
