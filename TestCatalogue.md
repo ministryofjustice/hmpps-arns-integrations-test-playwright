@@ -13,7 +13,7 @@ This is a catalogue for the Tests in this repository. It lists the name, where t
 | [National Rollout Should Agree Plan](tests/arns-assessment-platform/dev/aap/ui/13.agreePlan.spec.ts#L9) | `tests/arns-assessment-platform/dev/aap/ui/13.agreePlan.spec.ts` | Dev | Automated Playwright scenario: should agree plan. |
 | [National Rollout Should Create Goal And Steps As National Rollout User](tests/arns-assessment-platform/dev/aap/ui/02.createGoalAndStepsSP.spec.ts#L9) | `tests/arns-assessment-platform/dev/aap/ui/02.createGoalAndStepsSP.spec.ts` | Dev, Local | Automated Playwright scenario: should create goal and steps as national rollout user. |
 | [National Rollout Should Navigate Directly To Sentence Plan Historic Version](tests/arns-assessment-platform/dev/aap/ui/historicVersion.spec.ts#L4) | `tests/arns-assessment-platform/dev/aap/ui/historicVersion.spec.ts` | Dev | Automated Playwright scenario: should navigate directly to Sentence Plan historic version. |
-| [Private Beta Change Accommodation On A Strengths And Needs Assessment](tests/arns-assessment-platform/dev/san/v1/community/ui/changeSANassessment.spec.ts#L41) | `tests/arns-assessment-platform/dev/san/v1/community/ui/changeSANassessment.spec.ts` | Dev | Automated Playwright scenario: change accommodation on a strengths and needs assessment. |
+| [Private Beta Change Accommodation On A Strengths And Needs Assessment](tests/arns-assessment-platform/dev/san/v1/community/ui/changeSANassessment.spec.ts#L42) | `tests/arns-assessment-platform/dev/san/v1/community/ui/changeSANassessment.spec.ts` | Dev | Automated Playwright scenario: change accommodation on a strengths and needs assessment. |
 | [Private Beta Change Drugs On A Strengths And Needs Assessment](tests/arns-assessment-platform/dev/san/v1/community/ui/changeSANassessment.spec.ts#L11) | `tests/arns-assessment-platform/dev/san/v1/community/ui/changeSANassessment.spec.ts` | Dev | Automated Playwright scenario: change drugs on a strengths and needs assessment. |
 | [Private Beta Complete A Strengths And Needs Assessment](tests/arns-assessment-platform/dev/san/v1/community/ui/01.completeSANassessment.spec.ts#L11) | `tests/arns-assessment-platform/dev/san/v1/community/ui/01.completeSANassessment.spec.ts` | Dev | Automated Playwright scenario: complete a strengths and needs assessment. |
 | [Private Beta Should Navigate Directly To SAN Historic Version](tests/arns-assessment-platform/dev/san/v1/community/ui/historicVersion.spec.ts#L9) | `tests/arns-assessment-platform/dev/san/v1/community/ui/historicVersion.spec.ts` | Dev | Automated Playwright scenario: should navigate directly to SAN historic version. |
@@ -43,7 +43,6 @@ This is a catalogue for the Tests in this repository. It lists the name, where t
 
 | Test | Location | Environment | Description |
 | --- | --- | --- | --- |
-| [Coordinator Self Signing](tests/arns-assessment-platform/test/san/v1/community/api/coordinator.self-sign.spec.ts#L73) | `tests/arns-assessment-platform/test/san/v1/community/api/coordinator.self-sign.spec.ts` | Test | Automated Playwright scenario: Coordinator self signing. |
 
 ## Sentence Plan Regression
 

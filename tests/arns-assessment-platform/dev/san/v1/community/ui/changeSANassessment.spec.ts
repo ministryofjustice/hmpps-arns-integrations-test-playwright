@@ -1,5 +1,5 @@
 import { queryAssessment } from '../../../../../../../utils/aapClient';
-import type { AssessmentQueryResponse } from '../../../../../../../utils/aap/assessmentTypes';
+import type { AssessmentQueryResponse, MultiValue } from '../../../../../../../utils/aap/assessmentTypes';
 import { expect, test } from '../../../../../../fixtures/ui-api';
 
 test.describe(
@@ -28,7 +28,8 @@ test.describe(
       const queryResponse = (await queryAssessment(aapApi, assessmentId)) as AssessmentQueryResponse;
 
       expect(queryResponse).toBeTruthy();
-      expect(queryResponse.queries[0].result.answers.select_misused_drugs.values).not.toContain('AMPHETAMINES');
+      const selectedDrugs = queryResponse.queries[0].result.answers.select_misused_drugs as MultiValue;
+      expect(selectedDrugs.values).not.toContain('AMPHETAMINES');
       expect(queryResponse.queries[0].result.answers).not.toHaveProperty('drug_last_used_amphetamines');
       expect(queryResponse.queries[0].result.answers).not.toHaveProperty('how_often_used_last_six_months_amphetamines');
       expect(queryResponse.queries[0].result.answers).not.toHaveProperty(
