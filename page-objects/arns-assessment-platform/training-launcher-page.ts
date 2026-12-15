@@ -19,6 +19,8 @@ export class TrainingLauncherPage {
   readonly criminogenicNeeds: Locator;
   readonly useMockedCriminogenicNeeds: Locator;
   readonly community: Locator;
+  readonly sanPathway: Locator;
+  readonly setNewPathway: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -39,6 +41,8 @@ export class TrainingLauncherPage {
     this.criminogenicNeeds = page.locator('[data-panel-id="criminogenic-needs"]');
     this.useMockedCriminogenicNeeds = page.getByRole('checkbox', { name: 'Use mocked criminogenic needs' });
     this.community = page.getByRole('radio', { name: 'Community' });
+    this.sanPathway = page.getByRole('checkbox', { name: 'SAN Pathway' });
+    this.setNewPathway = page.getByLabel('Set the SAN pathway');
   }
 
   goto = async (scenario: string = 'default') => {
@@ -144,5 +148,11 @@ export class TrainingLauncherPage {
       personOASysPk,
       PersonPNC,
     };
+  };
+
+  newPathway = async (pathway: string) => {
+    await this.scenarioFlags.click();
+    await this.sanPathway.click();
+    await this.setNewPathway.selectOption(pathway);
   };
 }

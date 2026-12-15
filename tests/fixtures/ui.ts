@@ -29,6 +29,7 @@ export type UiFixtures = {
   privateBetaAssessment: StrengthsAndNeedsPage;
   mpopCrn: string;
   mpopSentencePlan: SentencePlanPage;
+  newPathway: StrengthsAndNeedsPage;
 };
 
 export const test = base.extend<UiFixtures>({
@@ -105,6 +106,15 @@ export const test = base.extend<UiFixtures>({
     await mpop.authenticateWithHmppsAuthCredentials();
     await privacy.toPlan();
     await use(sentencePlan);
+  },
+  newPathway: async ({ privacy, strengthsAndNeedsPage, trainingLauncher }, use) => {
+    await trainingLauncher.customiseSubjectDetails('E223022', '6003022');
+    await trainingLauncher.newPathway('Custody');
+    await trainingLauncher.createSession.click();
+    await trainingLauncher.targetService.selectOption('strengths-and-needs');
+    await trainingLauncher.generateLink.click();
+    await privacy.toSan();
+    await use(strengthsAndNeedsPage);
   },
 });
 
