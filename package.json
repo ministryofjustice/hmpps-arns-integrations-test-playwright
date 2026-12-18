@@ -23,6 +23,8 @@
     "test:aap:ci": "SOURCE=AAP playwright test --config=playwright.test.config.ts --project=chromium_aap --project=edge_aap --grep '@dev|@test'",
     "test:san:ci": "SOURCE=SAN playwright test --config=playwright.test.config.ts --project=chromium_san --project=edge_san --grep '@dev|@test'",
     "test:arns:ci": "SOURCE=ARNS playwright test --config=playwright.test.config.ts --project=chromium_arns --project=edge_arns --grep '@dev|@test'",
+    "training:launcher:local": "LOCAL_RUN=1 playwright test --config=playwright.training.config.ts --project=chromium",
+    "training:launcher:ci": "playwright test --config=playwright.training.config.ts --project=chromium",
     "lint": "eslint tests/** page-objects/**",
     "lint:fix": "eslint tests/** page-objects/** utils/** --fix",
     "prettier": "prettier . --check",
