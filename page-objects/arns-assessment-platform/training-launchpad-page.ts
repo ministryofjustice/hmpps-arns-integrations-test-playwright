@@ -1,61 +1,112 @@
 import { expect, Locator, Page } from '@playwright/test';
 
+export type LaunchpadRole = 'learner' | 'trainer';
+
+export const ROLE_CAPTIONS: Record<LaunchpadRole, string> = {
+  learner: 'Learners',
+  trainer: 'Trainers',
+};
+
+const LAUNCHPAD_ROOT = '/training-launchpad';
+
 export const LAUNCHPAD_PATHS = {
-  root: '/training-launchpad',
-  home: '/training-launchpad/home',
-  learnerScenarios: '/training-launchpad/learner/select-a-scenario',
-  learnerReset: '/training-launchpad/learner/reset-scenario',
-  trainerScenarios: '/training-launchpad/trainer/select-a-scenario',
-  trainerCustomise: '/training-launchpad/trainer/customise-scenario',
-  trainerSessions: '/training-launchpad/trainer/your-sessions',
-  trainerResetSessions: '/training-launchpad/trainer/reset-sessions',
-  trainerDeleteSession: '/training-launchpad/trainer/delete-session',
-  trainerDeleteScenario: '/training-launchpad/trainer/delete-scenario',
+  root: LAUNCHPAD_ROOT,
+  home: `${LAUNCHPAD_ROOT}/home`,
+  scenarios: (role: LaunchpadRole) => `${LAUNCHPAD_ROOT}/${role}/select-a-scenario`,
+  scenario: (role: LaunchpadRole) => `${LAUNCHPAD_ROOT}/${role}/scenario`,
+  sessions: (role: LaunchpadRole) => `${LAUNCHPAD_ROOT}/${role}/your-sessions`,
+  confirm: (role: LaunchpadRole, kind: ConfirmKind) => `${LAUNCHPAD_ROOT}/${role}/${kind}`,
+  customise: `${LAUNCHPAD_ROOT}/trainer/customise-scenario`,
 } as const;
 
-export const LEARNER_SCENARIOS = {
-  community: { id: 'san-v2-community', name: 'Strengths and Needs v2 · Community' },
-  prison: { id: 'san-v2-prison', name: 'Strengths and Needs v2 · Prison' },
-} as const;
+export interface LaunchpadScenario {
+  id: string;
+  /** Name in the scenario list, on the scenario page and on session cards */
+  name: string;
+  /** Shorter name in the All sessions View filter */
+  filterName: string;
+}
 
-export type LearnerScenario = (typeof LEARNER_SCENARIOS)[keyof typeof LEARNER_SCENARIOS];
-export type LearnerService = 'Strengths and Needs' | 'Sentence Plan';
-export const LEARNER_SERVICES: LearnerService[] = ['Strengths and Needs', 'Sentence Plan'];
+/** Built-in scenarios, in the order All scenarios lists them */
+export const SCENARIOS = {
+  default: { id: 'default', name: 'Sentence Plan · Random practice case', filterName: 'SP · Random practice case' },
+  nationalRollout: {
+    id: 'sp-national-rollout',
+    name: 'Sentence Plan · National Rollout',
+    filterName: 'SP · National Rollout',
+  },
+  privateBeta: {
+    id: 'sp-private-beta',
+    name: 'Strengths and Needs & Sentence Plan · Private Beta',
+    filterName: 'SAN & SP · Private Beta',
+  },
+  pqip: { id: 'pqip-pso-entrant-training', name: 'PQiP/PSO Entrant Training', filterName: 'PQiP/PSO Entrant Training' },
+  pom: { id: 'pom-module-8', name: 'POM Module 8', filterName: 'POM Module 8' },
+  sanCommunity: {
+    id: 'san-v2-community',
+    name: 'Strengths and Needs v2 · Community',
+    filterName: 'SAN v2 · Community',
+  },
+  sanPrison: { id: 'san-v2-prison', name: 'Strengths and Needs v2 · Prison', filterName: 'SAN v2 · Prison' },
+} as const satisfies Record<string, LaunchpadScenario>;
 
-export const CUSTOMISE_TABS = {
-  Person: '#launchpad-settings-subject',
-  'Criminogenic needs': '#launchpad-settings-needs',
-  'Scenario flags': '#launchpad-settings-flags',
-  Practitioner: '#launchpad-settings-practitioner',
-} as const;
+export const BUILT_IN_SCENARIOS: LaunchpadScenario[] = Object.values(SCENARIOS);
 
-export type CustomiseTab = keyof typeof CUSTOMISE_TABS;
+export const STATUS_FILTERS = ['Not started', 'In progress', 'Completed'] as const;
 
-export type BannerTitle =
-  | 'Scenario reset'
-  | 'Session created'
-  | 'New scenario added'
-  | 'Scenario deleted'
+export type SessionStatus = (typeof STATUS_FILTERS)[number];
+
+export type LaunchService = 'Strengths and Needs' | 'Sentence Plan';
+
+export type ConfirmKind =
+  'reset-session' | 'delete-session' | 'delete-all-sessions' | 'reset-sessions' | 'delete-scenario';
+
+export type NotificationTitle =
+  | 'Session reset'
   | 'Session deleted'
-  | 'Sessions reset';
+  | 'Sessions deleted'
+  | 'Sessions reset'
+  | 'New scenario added'
+  | 'Scenario deleted';
+
+const ai = (id: string) => `[data-ai-id="${id}"]`;
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Matches a URL whose path is exactly `path`, with any query string or hash */
 export const pathPattern = (path: string) => new RegExp(`^[^?#]*${escapeRegExp(path)}(?:[?#].*)?$`);
 
+/** Matches a URL with exactly `path` and a query that contains every `query` entry, in any order */
+export const urlMatcher =
+  (path: string, query: Record<string, string> = {}) =>
+  (url: URL) =>
+    url.pathname === path && Object.entries(query).every(([key, value]) => url.searchParams.get(key) === value);
+
+/** Return links on the Strengths and Needs and Sentence Plan pages a handover opens, which go back to the launchpad */
+const RETURN_TO_LAUNCHPAD = ['privacy-page-return-to-oasys-link', 'return-to-oasys-link', 'return-to-oasys-button']
+  .map(ai)
+  .join(', ');
+
 /**
- * The training launchpad at /training-launchpad: Home, the Learners space and the Trainers space.
- * Selectors follow the rendered templates in server/forms/training-launchpad/views of hmpps-arns-assessment-platform-ui.
+ * The training launchpad at /training-launchpad, following the research prototype's design journey:
+ * Home, then for Learners and Trainers: All scenarios, a page per scenario, All sessions and the confirmation pages.
+ * Trainers also have Customise scenario and Delete scenario.
+ * Selectors follow server/forms/training-launchpad/views in hmpps-arns-assessment-platform-ui.
  */
 export class TrainingLaunchpadPage {
   readonly page: Page;
 
-  // Shared layout
+  // Layout
+  readonly content: Locator;
   readonly caption: Locator;
   readonly heading: Locator;
   readonly headerServiceNameLink: Locator;
+  readonly navigation: Locator;
+  readonly navHome: Locator;
+  readonly navScenarios: Locator;
+  readonly navSessions: Locator;
   readonly backHome: Locator;
+  readonly backToScenarios: Locator;
   readonly errorSummary: Locator;
   readonly notifications: Locator;
 
@@ -65,125 +116,165 @@ export class TrainingLaunchpadPage {
   readonly learnersLink: Locator;
   readonly trainersLink: Locator;
 
-  // Learners
-  readonly learnerScenarios: Locator;
-  readonly confirmResetScenario: Locator;
-  readonly cancelResetScenario: Locator;
+  // All scenarios
+  readonly scenarioRows: Locator;
+  readonly legacySidebar: Locator;
 
-  // Trainers: Select or customise a scenario
-  readonly trainerScenarioList: Locator;
-  readonly savedScenarioList: Locator;
-  readonly selectedScenario: Locator;
-  readonly selectedScenarioName: Locator;
-  readonly generateSession: Locator;
+  // Scenario page
+  readonly createSession: Locator;
   readonly customiseScenario: Locator;
-  readonly deleteScenario: Locator;
-  readonly confirmDeleteScenario: Locator;
+  readonly latestSessionHeading: Locator;
+  readonly sessionHistoryHeading: Locator;
+  readonly latestSession: Locator;
+  readonly previousSessions: Locator;
+  readonly sessionCards: Locator;
+  readonly sessionsEmpty: Locator;
+  readonly deleteAllSessions: Locator;
 
-  // Trainers: Customise scenario
-  readonly backToScenarios: Locator;
-  readonly randomiseAllSettings: Locator;
-  readonly customiseSettingsNav: Locator;
-  readonly scenarioName: Locator;
+  // All sessions
+  readonly sessionsStart: Locator;
+  readonly sessionsFilter: Locator;
+  readonly sessionsFilterSubmit: Locator;
+
+  // Confirmation pages
+  readonly confirmTitle: Locator;
+  readonly confirmPerson: Locator;
+  readonly confirmCancel: Locator;
+
+  // Customise scenario
+  readonly customiseBasedOn: Locator;
+  readonly customiseName: Locator;
+  readonly customiseSave: Locator;
+  readonly customiseCancel: Locator;
+  readonly customiseRandomise: Locator;
   readonly givenName: Locator;
   readonly familyName: Locator;
   readonly crn: Locator;
   readonly pnc: Locator;
   readonly oasysAssessmentPk: Locator;
-  readonly saveAsNewScenario: Locator;
-  readonly customiseGenerateSession: Locator;
-  readonly customiseCancel: Locator;
-
-  // Trainers: Your sessions
-  readonly trainerSessions: Locator;
-  readonly openTrainerSession: Locator;
-  readonly noSessionsMessage: Locator;
-  readonly startNewSession: Locator;
-  readonly resetAllSessions: Locator;
-  readonly confirmDeleteSession: Locator;
-  readonly confirmResetAllSessions: Locator;
-  readonly confirmCancel: Locator;
 
   constructor(page: Page) {
     this.page = page;
 
-    this.caption = page.locator('#launchpad-content .govuk-caption-l');
-    this.heading = page.locator('#launchpad-content').getByRole('heading', { level: 1 });
-    this.headerServiceNameLink = page.locator('[data-ai-id="hmpps-arns-header-link"]');
-    this.backHome = page.getByRole('link', { name: 'Back home' });
-    this.errorSummary = page.locator('[data-ai-id="training-launchpad-error-summary"]');
-    this.notifications = page.locator('[data-ai-id="training-launchpad-notification"]');
+    this.content = page.locator('#launchpad-content');
+    this.caption = this.content.locator('.govuk-caption-l');
+    this.heading = this.content.getByRole('heading', { level: 1 });
+    this.headerServiceNameLink = page.locator(ai('hmpps-arns-header-link'));
+    this.navigation = page.locator(ai('training-launchpad-navigation'));
+    this.navHome = page.locator(ai('training-launchpad-nav-home'));
+    this.navScenarios = page.locator(ai('training-launchpad-nav-scenarios'));
+    this.navSessions = page.locator(ai('training-launchpad-nav-sessions'));
+    this.backHome = page.locator(ai('training-launchpad-back-home'));
+    this.backToScenarios = page.locator(ai('training-launchpad-back-to-scenarios'));
+    this.errorSummary = page.locator(ai('training-launchpad-error-summary'));
+    this.notifications = page.locator(ai('training-launchpad-notification'));
 
-    this.learnersCard = page.locator('[data-ai-id="training-launchpad-home-card-learners"]');
-    this.trainersCard = page.locator('[data-ai-id="training-launchpad-home-card-trainers"]');
-    this.learnersLink = this.learnersCard.getByRole('link', { name: 'Learners' });
-    this.trainersLink = this.trainersCard.getByRole('link', { name: 'Trainers' });
+    this.learnersCard = page.locator(ai('training-launchpad-home-card-learners'));
+    this.trainersCard = page.locator(ai('training-launchpad-home-card-trainers'));
+    this.learnersLink = this.learnersCard.getByRole('link', { name: 'Learners', exact: true });
+    this.trainersLink = this.trainersCard.getByRole('link', { name: 'Trainers', exact: true });
 
-    this.learnerScenarios = page.locator('[data-ai-id="training-launchpad-learner-scenarios"]');
-    this.confirmResetScenario = page.getByRole('button', { name: 'Yes, reset this scenario' });
-    this.cancelResetScenario = page.locator('[data-ai-id="training-launchpad-learner-reset-cancel"]');
+    this.scenarioRows = page.locator(ai('training-launchpad-scenario-row'));
+    // The earlier launchpad design picked scenarios from a sidebar
+    this.legacySidebar = page.locator(
+      [
+        '.launchpad-workspace__sidebar',
+        ai('training-launchpad-trainer-scenarios'),
+        ai('training-launchpad-trainer-scenario-option'),
+        ai('training-launchpad-learner-scenarios'),
+      ].join(', ')
+    );
 
-    this.trainerScenarioList = page.locator('[data-ai-id="training-launchpad-trainer-scenarios"]');
-    this.savedScenarioList = page.locator('[data-ai-id="training-launchpad-trainer-saved-scenarios"]');
-    this.selectedScenario = page.locator('[data-ai-id="training-launchpad-trainer-selected-scenario"]');
-    this.selectedScenarioName = page.locator('#launchpad-selected-scenario');
-    this.generateSession = page.locator('[data-ai-id="training-launchpad-trainer-generate"]');
-    this.customiseScenario = page.getByRole('button', { name: 'Customise scenario' });
-    this.deleteScenario = page.getByRole('button', { name: 'Delete scenario' });
-    this.confirmDeleteScenario = page.getByRole('button', { name: 'Yes, delete this scenario' });
+    this.createSession = page.locator(ai('training-launchpad-create-session'));
+    this.customiseScenario = page.locator(ai('training-launchpad-customise-scenario'));
+    this.latestSessionHeading = page.getByRole('heading', { level: 2, name: 'Latest session', exact: true });
+    this.sessionHistoryHeading = page.getByRole('heading', { level: 2, name: 'Session history', exact: true });
+    this.latestSession = page.locator(`${ai('training-launchpad-latest-session')} ${ai('training-launchpad-session')}`);
+    this.previousSessions = page.locator(
+      `${ai('training-launchpad-previous-sessions')} ${ai('training-launchpad-session')}`
+    );
+    this.sessionCards = page.locator(ai('training-launchpad-session'));
+    this.sessionsEmpty = page.locator(ai('training-launchpad-sessions-empty'));
+    this.deleteAllSessions = page.locator(ai('training-launchpad-delete-all-sessions'));
 
-    this.backToScenarios = page.getByRole('link', { name: 'Back to scenarios' });
-    this.randomiseAllSettings = page.getByRole('button', { name: 'Randomise all settings' });
-    this.customiseSettingsNav = page.getByRole('navigation', { name: 'Scenario settings' });
-    this.scenarioName = page.locator('#scenarioName');
+    this.sessionsStart = page.locator(ai('training-launchpad-sessions-start'));
+    this.sessionsFilter = page.locator(ai('training-launchpad-sessions-filter-select'));
+    this.sessionsFilterSubmit = page.locator(ai('training-launchpad-sessions-filter-submit'));
+
+    this.confirmTitle = page.locator(ai('training-launchpad-confirm-title'));
+    this.confirmPerson = page.locator(ai('training-launchpad-confirm-person'));
+    this.confirmCancel = page.locator(ai('training-launchpad-confirm-cancel'));
+
+    this.customiseBasedOn = page.locator(ai('training-launchpad-customise-based-on'));
+    this.customiseName = page.locator(ai('training-launchpad-customise-name'));
+    this.customiseSave = page.locator(ai('training-launchpad-customise-save'));
+    this.customiseCancel = page.locator(ai('training-launchpad-customise-cancel'));
+    this.customiseRandomise = page.locator(ai('training-launchpad-customise-randomise'));
     this.givenName = page.locator('#givenName');
     this.familyName = page.locator('#familyName');
     this.crn = page.locator('#crn');
     this.pnc = page.locator('#pnc');
     this.oasysAssessmentPk = page.locator('#oasysAssessmentPk');
-    this.saveAsNewScenario = page.getByRole('button', { name: 'Save as a new scenario' });
-    this.customiseGenerateSession = page.locator('[data-ai-id="training-launchpad-customise-generate"]');
-    this.customiseCancel = page.locator('[data-ai-id="training-launchpad-customise-cancel"]');
-
-    this.trainerSessions = page.locator('[data-ai-id="training-launchpad-trainer-session"]');
-    this.openTrainerSession = page.locator('details[data-ai-id="training-launchpad-trainer-session"][open]');
-    this.noSessionsMessage = page.locator('[data-ai-id="training-launchpad-trainer-sessions-empty"]');
-    this.startNewSession = page.getByRole('button', { name: 'Start a new session' });
-    this.resetAllSessions = page.getByRole('link', { name: 'Reset all sessions' });
-    this.confirmDeleteSession = page.getByRole('button', { name: 'Yes, delete this session' });
-    this.confirmResetAllSessions = page.getByRole('button', { name: 'Yes, reset all sessions' });
-    this.confirmCancel = page.locator('[data-ai-id="training-launchpad-trainer-confirm-cancel"]');
   }
 
-  // Shared
+  // Layout
 
-  expectPage = async (path: string, caption: string, heading: string | RegExp) => {
-    await expect(this.page).toHaveURL(pathPattern(path));
+  expectPage = async (path: string, caption: string, heading: string, query: Record<string, string> = {}) => {
+    await expect(this.page).toHaveURL(urlMatcher(path, query));
     await expect(this.heading).toHaveText(heading);
     await expect(this.caption).toHaveText(caption);
     await expect(this.errorSummary).toHaveCount(0);
   };
 
-  banner = (title: BannerTitle) =>
-    this.notifications.filter({ has: this.page.getByRole('heading', { name: title, exact: true }) });
+  /** Checks the Home, Scenarios and Sessions links, and which one is current */
+  expectNavigation = async (
+    role: LaunchpadRole | undefined,
+    current: 'home' | 'scenarios' | 'scenario' | 'sessions'
+  ) => {
+    await expect(this.navigation).toBeVisible();
+    await expect(this.navHome).toHaveAttribute('href', LAUNCHPAD_PATHS.home);
 
-  /** Checks the success banner is shown, then dismisses it */
-  expectAndDismissBanner = async (title: BannerTitle) => {
-    const banner = this.banner(title);
-    await expect(banner).toBeVisible();
-    await banner.getByRole('link', { name: 'Dismiss this message' }).click();
-    await expect(banner).toHaveCount(0);
+    if (!role) {
+      await expect(this.navHome).toHaveAttribute('aria-current', 'page');
+      await expect(this.navScenarios).toHaveCount(0);
+      await expect(this.navSessions).toHaveCount(0);
+      return;
+    }
+
+    await expect(this.navHome).not.toHaveAttribute('aria-current', /.*/);
+    await expect(this.navScenarios).toHaveAttribute('href', LAUNCHPAD_PATHS.scenarios(role));
+    await expect(this.navSessions).toHaveAttribute('href', LAUNCHPAD_PATHS.sessions(role));
+
+    if (current === 'scenarios') {
+      await expect(this.navScenarios).toHaveAttribute('aria-current', 'page');
+    } else if (current === 'scenario') {
+      await expect(this.navScenarios).toHaveAttribute('aria-current', 'location');
+    } else {
+      await expect(this.navScenarios).not.toHaveAttribute('aria-current', /.*/);
+    }
+
+    if (current === 'sessions') {
+      await expect(this.navSessions).toHaveAttribute('aria-current', 'page');
+    } else {
+      await expect(this.navSessions).not.toHaveAttribute('aria-current', /.*/);
+    }
   };
 
-  /**
-   * Waits for the handover redirect to leave the launchpad, for example into the handover service, Strengths and
-   * Needs or Sentence Plan. A failed launch renders the launchpad page again with an error, so it never leaves.
-   */
-  expectToLeaveLaunchpad = async () => {
-    await this.page.waitForURL((url) => !url.pathname.startsWith(LAUNCHPAD_PATHS.root), { timeout: 45_000 });
-    await expect(
-      this.page.getByRole('heading', { name: /problem with the service|page not found|internal server error/i })
-    ).toHaveCount(0);
+  notification = (title: NotificationTitle) =>
+    this.notifications.filter({ has: this.page.getByRole('heading', { name: title, exact: true }) });
+
+  expectNotification = async (title: NotificationTitle, message: string) => {
+    await expect(this.notification(title)).toBeVisible();
+    await expect(this.notification(title)).toContainText(message);
+  };
+
+  /** Dismisses a notification, which reloads the page without it */
+  dismissNotification = async (title: NotificationTitle) => {
+    const notification = this.notification(title);
+    await expect(notification).toBeVisible();
+    await notification.locator(ai('training-launchpad-notification-dismiss')).click();
+    await expect(notification).toHaveCount(0);
+    await expect(this.notifications).toHaveCount(0);
   };
 
   // Home
@@ -201,277 +292,213 @@ export class TrainingLaunchpadPage {
     await this.expectPage(LAUNCHPAD_PATHS.home, 'ARNS Assess and plan', 'Training environment');
     await expect(this.learnersLink).toBeVisible();
     await expect(this.trainersLink).toBeVisible();
+    await expect(this.learnersCard).toContainText('Quickly start or continue existing training scenarios');
+    await expect(this.trainersCard).toContainText('Advanced controls to customise training scenarios');
+    await this.expectNavigation(undefined, 'home');
   };
 
-  // Learners
+  // All scenarios
 
-  gotoLearnerScenarios = async () => {
-    await this.page.goto(LAUNCHPAD_PATHS.learnerScenarios);
-    await this.expectLearnerScenarios();
+  gotoScenarios = async (role: LaunchpadRole) => {
+    await this.page.goto(LAUNCHPAD_PATHS.scenarios(role));
+    await this.expectScenarios(role);
   };
 
-  expectLearnerScenarios = async () => {
-    await this.expectPage(LAUNCHPAD_PATHS.learnerScenarios, 'Learners', 'Start or continue a scenario');
-    await expect(this.backHome).toBeVisible();
+  expectScenarios = async (role: LaunchpadRole, query: Record<string, string> = {}) => {
+    await this.expectPage(LAUNCHPAD_PATHS.scenarios(role), ROLE_CAPTIONS[role], 'All scenarios', query);
+    await this.expectNavigation(role, 'scenarios');
+    await expect(this.backHome).toHaveAttribute('href', LAUNCHPAD_PATHS.home);
+    await expect(this.legacySidebar).toHaveCount(0);
   };
 
-  learnerScenario = (scenario: LearnerScenario) =>
-    this.page.locator(`[data-ai-id="training-launchpad-learner-scenario-${scenario.id}"]`);
-
-  learnerScenarioName = (scenario: LearnerScenario) =>
-    this.learnerScenario(scenario).getByRole('heading', { level: 2, name: scenario.name });
-
-  learnerInProgressTag = (scenario: LearnerScenario) =>
-    this.learnerScenario(scenario).locator('[data-ai-id="training-launchpad-learner-in-progress"]');
-
-  learnerLaunchButton = (scenario: LearnerScenario, mode: 'Start' | 'Continue', service: LearnerService) =>
-    this.learnerScenario(scenario).getByRole('button', { name: `${mode} ${service}`, exact: true });
-
-  learnerResetLink = (scenario: LearnerScenario) =>
-    this.learnerScenario(scenario).getByRole('link', { name: `Reset scenario ${scenario.name}` });
-
-  learnerDetails = (scenario: LearnerScenario) =>
-    this.learnerScenario(scenario).locator('details[data-ai-id="training-launchpad-learner-details"]');
-
-  /** Checks every Start or Continue button, the In progress tag and the Reset scenario link for a scenario */
-  expectLearnerScenarioState = async (scenario: LearnerScenario, inProgress: boolean) => {
-    const mode = inProgress ? 'Continue' : 'Start';
-    const otherMode = inProgress ? 'Start' : 'Continue';
-
-    await expect(this.learnerScenarioName(scenario)).toBeVisible();
-    for (const service of LEARNER_SERVICES) {
-      await expect(this.learnerLaunchButton(scenario, mode, service)).toBeVisible();
-      await expect(this.learnerLaunchButton(scenario, otherMode, service)).toHaveCount(0);
-    }
-    if (inProgress) {
-      await expect(this.learnerInProgressTag(scenario)).toHaveText('In progress');
-      await expect(this.learnerResetLink(scenario)).toBeVisible();
-    } else {
-      await expect(this.learnerInProgressTag(scenario)).toHaveCount(0);
-      await expect(this.learnerResetLink(scenario)).toHaveCount(0);
-    }
-  };
-
-  launchLearnerScenario = async (scenario: LearnerScenario, mode: 'Start' | 'Continue', service: LearnerService) => {
-    await this.learnerLaunchButton(scenario, mode, service).click();
-    await this.expectToLeaveLaunchpad();
-  };
-
-  openLearnerScenarioDetails = async (scenario: LearnerScenario) => {
-    const details = this.learnerDetails(scenario);
-    await details.getByText('View scenario details', { exact: true }).click();
-    await expect(details).toHaveAttribute('open', '');
-  };
-
-  scenarioDetailsTab = (container: Locator, tab: 'Person' | 'Criminogenic needs') =>
-    container.getByRole('navigation', { name: 'Scenario details' }).getByRole('link', { name: tab, exact: true });
-
-  /** The Person and Criminogenic needs tabs are links that reload the page with that tab and the details open */
-  selectLearnerDetailsTab = async (scenario: LearnerScenario, tab: 'Person' | 'Criminogenic needs') => {
-    const details = this.learnerDetails(scenario);
-    await this.scenarioDetailsTab(details, tab).click();
-    await expect(this.page).toHaveURL(
-      new RegExp(`scenario=${scenario.id}&section=${tab === 'Person' ? 'person' : 'needs'}`)
-    );
-    await expect(details).toHaveAttribute('open', '');
-    await expect(this.scenarioDetailsTab(details, tab)).toHaveAttribute('aria-current', 'page');
-  };
-
-  learnerPersonTable = (scenario: LearnerScenario) =>
-    this.learnerDetails(scenario).locator('[data-ai-id="training-launchpad-details-person"]');
-
-  learnerNeedsTable = (scenario: LearnerScenario) =>
-    this.learnerDetails(scenario).locator('[data-ai-id="training-launchpad-details-needs"]');
-
-  resetLearnerScenario = async (scenario: LearnerScenario) => {
-    await this.learnerResetLink(scenario).click();
-    await this.expectPage(
-      LAUNCHPAD_PATHS.learnerReset,
-      'Learners',
-      `Are you sure you want to reset the '${scenario.name}' scenario?`
-    );
-    await expect(this.page).toHaveURL(new RegExp(`scenario=${scenario.id}`));
-    await expect(this.cancelResetScenario).toBeVisible();
-    await this.confirmResetScenario.click();
-    await this.expectLearnerScenarios();
-  };
-
-  // Trainers: Select or customise a scenario
-
-  gotoTrainerScenarios = async () => {
-    await this.page.goto(LAUNCHPAD_PATHS.trainerScenarios);
-    await this.expectTrainerScenarios();
-  };
-
-  expectTrainerScenarios = async () => {
-    await this.expectPage(LAUNCHPAD_PATHS.trainerScenarios, 'Trainers', 'Select or customise a scenario');
-    await expect(this.backHome).toBeVisible();
-    await expect(this.generateSession).toBeVisible();
-    await expect(this.customiseScenario).toBeVisible();
-  };
-
-  savedScenarioOption = (name: string) =>
-    this.savedScenarioList.locator('[data-ai-id="training-launchpad-trainer-scenario-option"]').filter({
-      has: this.page.getByText(name, { exact: true }),
+  scenarioRow = (scenario: Pick<LaunchpadScenario, 'name'>) =>
+    this.scenarioRows.filter({
+      has: this.page.locator(ai('training-launchpad-scenario-link')).getByText(scenario.name, { exact: true }),
     });
 
-  // Trainers: Customise scenario
+  scenarioLink = (row: Locator) => row.locator(ai('training-launchpad-scenario-link'));
 
-  openCustomiseScenario = async () => {
-    const baseScenarioName = (await this.selectedScenarioName.innerText()).trim();
-    await this.customiseScenario.click();
-    await this.expectCustomiseScenario(baseScenarioName);
-  };
+  scenarioSessionCount = (row: Locator) => row.locator(ai('training-launchpad-scenario-session-count'));
 
-  expectCustomiseScenario = async (baseScenarioName: string) => {
-    await this.expectPage(LAUNCHPAD_PATHS.trainerCustomise, 'Trainers', 'Customise scenario');
-    await expect(this.page.locator('[data-ai-id="training-launchpad-customise-based-on"]')).toContainText(
-      `This scenario is based on ${baseScenarioName}`
+  scenarioPreview = (row: Locator) => row.locator(ai('training-launchpad-scenario-preview'));
+
+  scenarioPreviewToggle = (row: Locator) => row.locator(ai('training-launchpad-scenario-preview-toggle'));
+
+  detailsTab = (container: Locator, tab: 'Person' | 'Criminogenic needs') =>
+    container.locator(
+      ai(tab === 'Person' ? 'training-launchpad-details-tab-person' : 'training-launchpad-details-tab-needs')
     );
-    await expect(this.backToScenarios).toBeVisible();
-    await expect(this.randomiseAllSettings).toBeVisible();
-    await expect(this.saveAsNewScenario).toBeVisible();
-    await expect(this.customiseGenerateSession).toHaveText('Generate session');
-    await expect(this.customiseCancel).toHaveText('Cancel');
+
+  personTable = (container: Locator) => container.locator(ai('training-launchpad-details-person'));
+
+  needsTable = (container: Locator) => container.locator(ai('training-launchpad-details-needs'));
+
+  deleteScenario = (row: Locator) => row.locator(ai('training-launchpad-delete-scenario'));
+
+  openScenario = async (role: LaunchpadRole, scenario: LaunchpadScenario) => {
+    await this.scenarioLink(this.scenarioRow(scenario)).click();
+    await this.expectScenarioPage(role, scenario);
   };
 
-  customiseTab = (tab: CustomiseTab) => this.customiseSettingsNav.getByRole('link', { name: tab, exact: true });
+  // Scenario page
 
-  customiseSection = (tab: CustomiseTab) => this.page.locator(CUSTOMISE_TABS[tab]);
-
-  /** The settings sidebar works as tabs: only the targeted section shows */
-  selectCustomiseTab = async (tab: CustomiseTab) => {
-    await this.customiseTab(tab).click();
-    for (const other of Object.keys(CUSTOMISE_TABS) as CustomiseTab[]) {
-      const section = this.customiseSection(other);
-      if (other === tab) {
-        await expect(section).toBeVisible();
-        await expect(section.getByRole('heading', { level: 2, name: tab, exact: true })).toBeVisible();
-      } else {
-        await expect(section).toBeHidden();
-      }
-    }
+  gotoScenario = async (role: LaunchpadRole, scenario: LaunchpadScenario) => {
+    await this.page.goto(`${LAUNCHPAD_PATHS.scenario(role)}?scenario=${scenario.id}`);
+    await this.expectScenarioPage(role, scenario);
   };
 
-  personSettings = async () => ({
-    givenName: await this.givenName.inputValue(),
-    familyName: await this.familyName.inputValue(),
-    crn: await this.crn.inputValue(),
-    pnc: await this.pnc.inputValue(),
-    oasysAssessmentPk: await this.oasysAssessmentPk.inputValue(),
+  expectScenarioPage = async (role: LaunchpadRole, scenario: LaunchpadScenario, query: Record<string, string> = {}) => {
+    await this.expectPage(LAUNCHPAD_PATHS.scenario(role), 'Scenario', scenario.name, {
+      scenario: scenario.id,
+      ...query,
+    });
+    await this.expectNavigation(role, 'scenario');
+    await expect(this.backToScenarios).toHaveText('Back to all scenarios');
+    await expect(this.backToScenarios).toHaveAttribute('href', LAUNCHPAD_PATHS.scenarios(role));
+    await expect(this.createSession).toHaveText('Start a new session');
+  };
+
+  /** Starts a new session on the scenario page and returns its ID */
+  startNewSession = async (role: LaunchpadRole, scenario: LaunchpadScenario): Promise<string> => {
+    await this.createSession.click();
+    await expect(this.page).toHaveURL(
+      (url) =>
+        urlMatcher(LAUNCHPAD_PATHS.scenario(role), { scenario: scenario.id })(url) && url.searchParams.has('created')
+    );
+    const sessionId = new URL(this.page.url()).searchParams.get('created') ?? '';
+    expect(sessionId).not.toBe('');
+    await expect(this.latestSession).toHaveAttribute('data-session-id', sessionId);
+    await this.expectSessionCard(this.latestSession, 'Not started');
+
+    return sessionId;
+  };
+
+  // Session cards
+
+  sessionCard = (sessionId: string) => this.sessionCards.and(this.page.locator(`[data-session-id="${sessionId}"]`));
+
+  sessionParts = (card: Locator) => ({
+    toggle: card.locator(ai('training-launchpad-session-toggle')),
+    status: card.locator(ai('training-launchpad-session-status')),
+    person: card.locator(ai('training-launchpad-session-person')),
+    startStrengthsAndNeeds: card.locator(ai('training-launchpad-start-strengths-and-needs')),
+    startSentencePlan: card.locator(ai('training-launchpad-start-sentence-plan')),
+    continueSession: card.locator(ai('training-launchpad-continue-session')),
+    actions: card.locator(ai('training-launchpad-session-actions')),
+    reset: card.locator(ai('training-launchpad-reset-session')),
+    delete: card.locator(ai('training-launchpad-delete-session')),
   });
 
-  /** Randomises the settings and checks the person and identifiers are filled with new values */
-  randomiseSettings = async () => {
-    const before = await this.personSettings();
-    // Randomise posts the form and renders the customise page again, without a redirect
-    const randomised = this.page.waitForResponse(
-      (response) => response.request().method() === 'POST' && response.url().includes(LAUNCHPAD_PATHS.trainerCustomise)
-    );
-    await this.randomiseAllSettings.click();
-    expect((await randomised).ok()).toBe(true);
-    await this.page.waitForLoadState('domcontentloaded');
-    await this.expectPage(LAUNCHPAD_PATHS.trainerCustomise, 'Trainers', 'Customise scenario');
-    await expect(this.crn).toHaveValue(/^[A-Z]\d{6}$/);
-    await expect(this.oasysAssessmentPk).toHaveValue(/^\d+$/);
-    for (const field of [this.givenName, this.familyName, this.pnc]) {
-      await expect(field).not.toHaveValue('');
+  /** Checks a session's status tag and the buttons that go with it */
+  expectSessionCard = async (card: Locator, status: SessionStatus) => {
+    const parts = this.sessionParts(card);
+    await expect(parts.status).toHaveText(status);
+
+    if (status === 'Not started') {
+      await expect(parts.startStrengthsAndNeeds).toHaveText('Start Strengths and Needs');
+      await expect(parts.startSentencePlan).toHaveText('Start Sentence Plan');
+      await expect(parts.continueSession).toHaveCount(0);
+      await expect(parts.reset).toHaveCount(0);
+    } else {
+      await expect(parts.continueSession).toHaveText('Continue session');
+      await expect(parts.startStrengthsAndNeeds).toHaveCount(0);
+      await expect(parts.startSentencePlan).toHaveCount(0);
+      await expect(parts.reset).toHaveCount(1);
     }
-    expect(await this.personSettings()).not.toEqual(before);
   };
 
-  saveScenarioAs = async (name: string) => {
-    await this.scenarioName.fill(name);
-    await this.saveAsNewScenario.click();
-    await this.expectTrainerScenarios();
-    await expect(this.banner('New scenario added')).toContainText(`${name} has been added to your scenarios list.`);
-    await expect(this.selectedScenarioName).toHaveText(name);
-    await expect(this.savedScenarioOption(name)).toBeVisible();
-    await expect(this.deleteScenario).toBeVisible();
+  /** Opens a session's Reset session and Delete session actions, which start hidden */
+  expandSession = async (card: Locator) => {
+    const parts = this.sessionParts(card);
+
+    if ((await parts.toggle.getAttribute('aria-expanded')) !== 'true') {
+      await parts.toggle.click();
+    }
+    await expect(parts.toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(parts.actions).toBeVisible();
   };
 
-  deleteSelectedScenario = async (name: string) => {
-    await this.deleteScenario.click();
-    await this.expectPage(
-      LAUNCHPAD_PATHS.trainerDeleteScenario,
-      'Trainers',
-      `Are you sure you want to delete the '${name}' scenario?`
-    );
-    await expect(this.confirmCancel).toBeVisible();
-    await this.confirmDeleteScenario.click();
-    await this.expectTrainerScenarios();
-    await expect(this.banner('Scenario deleted')).toContainText(`${name} has been deleted.`);
-    await expect(this.savedScenarioOption(name)).toHaveCount(0);
+  launchButton = (card: Locator, service: LaunchService) => {
+    const parts = this.sessionParts(card);
+    return service === 'Strengths and Needs' ? parts.startStrengthsAndNeeds : parts.startSentencePlan;
   };
 
-  // Trainers: Your sessions
-
-  gotoTrainerSessions = async () => {
-    await this.page.goto(LAUNCHPAD_PATHS.trainerSessions);
-    await this.expectTrainerSessions();
+  /**
+   * Waits for the handover redirect to leave the launchpad. A failed launch renders the launchpad page again with an
+   * error, so the browser never leaves.
+   */
+  expectToLeaveLaunchpad = async () => {
+    await this.page.waitForURL((url) => !url.pathname.startsWith(LAUNCHPAD_ROOT), { timeout: 45_000 });
   };
 
-  expectTrainerSessions = async () => {
-    await this.expectPage(LAUNCHPAD_PATHS.trainerSessions, 'Trainers', 'Your sessions');
-    await expect(this.backHome).toBeVisible();
-    await expect(this.startNewSession).toBeVisible();
-  };
-
-  /** Generates a session from the selected scenario and checks Your sessions shows it open */
-  generateSessionFromSelectedScenario = async () => {
-    const scenarioName = (await this.selectedScenarioName.innerText()).trim();
-    await this.generateSession.click();
-    await this.expectTrainerSessions();
-    await expect(this.page).toHaveURL(/[?&]session=/);
-    await expect(this.banner('Session created')).toContainText(`${scenarioName} session started.`);
-    await this.expectOpenSessionControls();
-    return scenarioName;
-  };
-
-  expectOpenSessionControls = async () => {
-    const session = this.openTrainerSession;
-    await expect(session).toHaveCount(1);
-    await expect(session.getByLabel('Service to open')).toBeVisible();
-    await expect(session.getByRole('button', { name: 'Start session' })).toBeVisible();
-    await expect(session.getByRole('link', { name: /^Delete session/ })).toBeVisible();
-    await expect(this.resetAllSessions).toBeVisible();
-  };
-
-  openFirstTrainerSession = async () => {
-    const session = this.trainerSessions.first();
-    await session.locator('summary').click();
-    await expect(session).toHaveAttribute('open', '');
-    await this.expectOpenSessionControls();
-  };
-
-  startOpenSession = async () => {
-    await this.openTrainerSession.getByRole('button', { name: 'Start session' }).click();
+  /**
+   * Opens a session in a service through the Handover service, then follows the service's Return to OASys link,
+   * which the launchpad points back at the page the session was opened from.
+   */
+  launchAndReturn = async (launch: Locator, servicePath: RegExp, returnTo: (url: URL) => boolean) => {
+    await launch.click();
     await this.expectToLeaveLaunchpad();
+
+    const returnLink = this.page.locator(RETURN_TO_LAUNCHPAD).first();
+    await expect(returnLink).toBeVisible({ timeout: 45_000 });
+    await expect(this.page).toHaveURL(servicePath);
+
+    const href = await returnLink.getAttribute('href');
+    expect(returnTo(new URL(href ?? '', this.page.url()))).toBe(true);
+
+    await returnLink.click();
+    await expect(this.page).toHaveURL(returnTo);
+    await expect(this.errorSummary).toHaveCount(0);
   };
 
-  deleteOpenSession = async (sessionName: string) => {
-    await this.openTrainerSession.getByRole('link', { name: /^Delete session/ }).click();
-    await this.expectPage(
-      LAUNCHPAD_PATHS.trainerDeleteSession,
-      'Trainers',
-      `Are you sure you want to delete the '${sessionName}' session?`
-    );
-    await expect(this.confirmCancel).toBeVisible();
-    await this.confirmDeleteSession.click();
-    await this.expectTrainerSessions();
-    await expect(this.banner('Session deleted')).toContainText(`${sessionName} has been deleted.`);
+  // All sessions
+
+  gotoSessions = async (role: LaunchpadRole) => {
+    await this.page.goto(LAUNCHPAD_PATHS.sessions(role));
+    await this.expectSessions(role);
   };
 
-  resetAllTrainerSessions = async () => {
-    await this.resetAllSessions.click();
-    await this.expectPage(
-      LAUNCHPAD_PATHS.trainerResetSessions,
-      'Trainers',
-      'Are you sure you want to reset all sessions?'
+  expectSessions = async (role: LaunchpadRole, query: Record<string, string> = {}) => {
+    await this.expectPage(LAUNCHPAD_PATHS.sessions(role), ROLE_CAPTIONS[role], 'All sessions', query);
+    await this.expectNavigation(role, 'sessions');
+    await expect(this.sessionsStart).toHaveText('Start a new session');
+    await expect(this.sessionsStart).toHaveAttribute('href', LAUNCHPAD_PATHS.scenarios(role));
+    await expect(this.page.getByLabel('View', { exact: true })).toBeVisible();
+  };
+
+  /** Picks a View option. The select submits its form on change, so the page reloads with the filter */
+  filterSessions = async (role: LaunchpadRole, option: string, view: string) => {
+    await this.sessionsFilter.selectOption({ label: option });
+    await this.expectSessions(role, { view });
+    await expect(this.sessionsFilter.locator('option:checked')).toHaveText(option);
+  };
+
+  // Confirmation pages
+
+  confirmButton = (kind: ConfirmKind) => this.page.locator(ai(`training-launchpad-confirm-${kind}`));
+
+  expectConfirmPage = async (role: LaunchpadRole, kind: ConfirmKind, title: string, confirmText: string) => {
+    await expect(this.page).toHaveURL(pathPattern(LAUNCHPAD_PATHS.confirm(role, kind)));
+    await expect(this.caption).toHaveText('Training');
+    await expect(this.confirmTitle).toHaveText(title);
+    await expect(this.confirmButton(kind)).toHaveText(confirmText);
+    await expect(this.confirmCancel).toHaveText('Cancel');
+    // The research prototype hides the navigation on confirmation pages
+    await expect(this.navigation).toHaveCount(0);
+  };
+
+  // Customise scenario
+
+  expectCustomisePage = async (basedOn: LaunchpadScenario) => {
+    await this.expectPage(LAUNCHPAD_PATHS.customise, 'Trainers', 'Customise scenario', { scenario: basedOn.id });
+    await expect(this.navigation).toHaveCount(0);
+    await expect(this.customiseBasedOn).toContainText(`This new scenario is based on: ${basedOn.name}`);
+    await expect(this.customiseName).toHaveValue(`${basedOn.name} (Customised)`);
+    await expect(this.customiseSave).toHaveText('Save as a new scenario');
+    await expect(this.customiseRandomise).toHaveText('Randomise all details');
+    await expect(this.customiseCancel).toHaveAttribute(
+      'href',
+      `${LAUNCHPAD_PATHS.scenario('trainer')}?scenario=${basedOn.id}`
     );
-    await expect(this.confirmCancel).toBeVisible();
-    await this.confirmResetAllSessions.click();
-    await this.expectTrainerSessions();
-    await expect(this.banner('Sessions reset')).toContainText('All sessions were deleted.');
   };
 }
