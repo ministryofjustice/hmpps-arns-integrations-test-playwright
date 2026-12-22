@@ -48,24 +48,12 @@ Test: `npm run test:san:ci`
 Dev: `npm run dev:all:ci`    
 Test: `npm run test:all:ci`
 
-#### API
-
-Dev: `npm run dev:api`    
-Security: `npm run dev:api:security`    
-Test: `npm run test:api`
-
 ### UI
 
 #### All
 
 Dev: `npm run dev:ui`   
 Test: `npm run test:ui`
-
-#### API
-
-Security: `npm run dev:api:security:ui`    
-Dev: `npm run dev:api:ui`    
-Test: `npm run test:api:ui`
 
 NOTE: a .env file is required to run certain test features locally. This file is available upon request as and when needed.
 
@@ -75,7 +63,7 @@ Ability for other projects consume e2e test projects in GitHub Actions. [Accessi
 ## Generating reports
 To open last HTML report run: npx playwright show-report
 
-## Contributing to playwright-api-test-demo
+## Contributing
 
 ### UI test fixtures
 
