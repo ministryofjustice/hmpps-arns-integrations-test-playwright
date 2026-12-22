@@ -12,6 +12,7 @@ export class AapPage {
   readonly markAsComplete: Locator;
   readonly unknown: Locator;
   readonly back: Locator;
+  readonly giveDetails: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -25,6 +26,7 @@ export class AapPage {
     this.markAsComplete = page.getByRole('button', { name: 'Mark as complete' });
     this.unknown = page.getByRole('radio', { name: 'Unknown' });
     this.back = page.getByRole('link', { name: 'Back', exact: true });
+    this.giveDetails = page.getByRole('textbox', { name: 'Give details (optional)' });
   }
 
   async sectionComplete(section: string) {
