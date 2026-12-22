@@ -30,6 +30,7 @@ export type UiFixtures = {
   mpopCrn: string;
   mpopSentencePlan: SentencePlanPage;
   newPathway: StrengthsAndNeedsPage;
+  prePopulation: StrengthsAndNeedsPage;
 };
 
 export const test = base.extend<UiFixtures>({
@@ -110,6 +111,50 @@ export const test = base.extend<UiFixtures>({
   newPathway: async ({ privacy, strengthsAndNeedsPage, trainingLauncher }, use) => {
     await trainingLauncher.customiseSubjectDetails('E223022', '6003022');
     await trainingLauncher.newPathway('Custody');
+    await trainingLauncher.createSession.click();
+    await trainingLauncher.targetService.selectOption('strengths-and-needs');
+    await trainingLauncher.generateLink.click();
+    await privacy.toSan();
+    await use(strengthsAndNeedsPage);
+  },
+  prePopulation: async ({ privacy, strengthsAndNeedsPage, trainingLauncher }, use) => {
+    await trainingLauncher.goto('sp-private-beta');
+    await trainingLauncher.customise.click();
+    await trainingLauncher.prePopulation(`
+    {
+      "o3-4": null,
+      "o4-3": null,
+      "o4-9": null,
+      "o8-1": null,
+      "o8-8": null,
+      "o9-2": null,
+      "o4-8": null,
+      "o10-1": null,
+      "o10.4": null,
+      "o6-9": null,
+      "o6-1": null,
+      "o6-3": null,
+      "o10-7_V2_CHILDHOOD": null,
+      "o6-8": null,
+      "o6-4": null,
+      "o11-7": null,
+      "o11-6": null,
+      "o11-9": null,
+      "o11-4": null,
+      "o11-2": null,
+      "o12-9": null,
+      "o12-4": null,
+      "o12-1": null,
+      "o1-30": null,
+      "o2-1": "e2e test",
+      "o2-8": null,
+      "o2-7": null,
+      "o2-7-1": null,
+      "o2-6": null,
+      "o2-11": null,
+      "o2-12": null,
+      "o2-99": null
+    }`);
     await trainingLauncher.createSession.click();
     await trainingLauncher.targetService.selectOption('strengths-and-needs');
     await trainingLauncher.generateLink.click();

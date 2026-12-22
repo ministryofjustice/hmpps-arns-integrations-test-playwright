@@ -21,6 +21,7 @@ export class TrainingLauncherPage {
   readonly community: Locator;
   readonly sanPathway: Locator;
   readonly setNewPathway: Locator;
+  readonly oasysData: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -43,6 +44,7 @@ export class TrainingLauncherPage {
     this.community = page.getByRole('radio', { name: 'Community' });
     this.sanPathway = page.getByRole('checkbox', { name: 'SAN Pathway' });
     this.setNewPathway = page.getByLabel('Set the SAN pathway');
+    this.oasysData = page.getByRole('textbox', { name: 'OASys data' });
   }
 
   goto = async (scenario: string = 'default') => {
@@ -154,5 +156,10 @@ export class TrainingLauncherPage {
     await this.scenarioFlags.click();
     await this.sanPathway.click();
     await this.setNewPathway.selectOption(pathway);
+  };
+
+  prePopulation = async (json: string) => {
+    await this.scenarioFlags.click();
+    await this.oasysData.fill(json);
   };
 }

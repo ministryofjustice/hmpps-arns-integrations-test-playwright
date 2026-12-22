@@ -8,6 +8,7 @@ export default class FinancesPage extends AapPage {
   readonly financeGambling: Locator;
   readonly financeDebt: Locator;
   readonly financeTypeOfDebt: Locator;
+  readonly other: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -19,6 +20,7 @@ export default class FinancesPage extends AapPage {
     this.financeGambling = page.getByRole('checkbox', { name: 'Yes, their own gambling' });
     this.financeDebt = page.getByRole('checkbox', { name: 'Yes, their own debt' });
     this.financeTypeOfDebt = page.getByRole('checkbox', { name: 'Debt to others' });
+    this.other = page.getByRole('checkbox', { name: 'Other' });
   }
 
   async complete() {

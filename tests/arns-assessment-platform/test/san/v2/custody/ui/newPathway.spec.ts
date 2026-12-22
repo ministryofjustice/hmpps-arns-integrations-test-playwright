@@ -1,4 +1,4 @@
-import { expect, test } from '../../../../fixtures/ui';
+import { expect, test } from '../../../../../../fixtures/ui';
 
 test.describe('Private beta', () => {
   test(
