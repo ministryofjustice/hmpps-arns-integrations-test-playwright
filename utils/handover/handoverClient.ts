@@ -130,9 +130,3 @@ export const createSanHandoverLink = async (request: APIRequestContext, version:
 
   return handoverResponse.handoverLink;
 };
-
-export const getModsecError = async (request: APIRequestContext): Promise<number> => {
-  const response: APIResponse = await request.get(`?q=<script>>alert(1)</script>`);
-
-  return response.status();
-};

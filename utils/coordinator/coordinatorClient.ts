@@ -1,7 +1,5 @@
 import { APIRequestContext, APIResponse } from '@playwright/test';
 import {
-  EntityResponse,
-  OasysAssociationsResponse,
   OasysCreateRequest,
   OasysCreateResponse,
   PreviousVersionsResponse,
@@ -51,8 +49,6 @@ export const createOasysAssociationV1 = async (
 
 export type PreviousVersionsResponses = PreviousVersionsResponse | ErrorResponse;
 
-export type EntityTypeResponse = EntityResponse | string;
-
 export const entityVersions = async (
   request: APIRequestContext,
   assessmentUuid: string
@@ -65,37 +61,6 @@ export const entityVersions = async (
 
   if (!response.ok()) {
     throw new Error(`Entity Versions failed: ${response.status()} ${response.statusText()}`);
-  }
-
-  return await response.json();
-};
-
-export const getEntity = async (
-  request: APIRequestContext,
-  assessmentUuid: string,
-  entityType: string
-): Promise<EntityTypeResponse> => {
-  const response: APIResponse = await request.get(`/entity/${assessmentUuid}/${entityType}`);
-
-  if (response.status() === 404) {
-    return await response.text();
-  }
-
-  if (!response.ok()) {
-    throw new Error(`Entity failed: ${response.status()} ${response.statusText()}`);
-  }
-
-  return await response.json();
-};
-
-export const getAssociations = async (
-  request: APIRequestContext,
-  oasysPk: string = '7282419'
-): Promise<OasysAssociationsResponse> => {
-  const response: APIResponse = await request.get(`/oasys/${oasysPk}/associations`);
-
-  if (!response.ok()) {
-    throw new Error(`OASys Associations failed: ${response.status()} ${response.statusText()}`);
   }
 
   return await response.json();
@@ -120,10 +85,4 @@ export const lock = async (request: APIRequestContext, oasysPk: string): Promise
   }
 
   return await response.json();
-};
-
-export const getModsecError = async (request: APIRequestContext): Promise<number> => {
-  const response: APIResponse = await request.get(`?q=<script>>alert(1)</script>`);
-
-  return response.status();
 };

@@ -4,12 +4,6 @@
   "main": "index.js",
   "scripts": {
     "local:ui": "playwright test --config=playwright.local.config.ts --project=chromium --ui ",
-    "dev:api": "playwright test --config=playwright.api.config.ts",
-    "dev:api:ui": "playwright test --config=playwright.api.config.ts --ui",
-    "test:api": "playwright test --config=playwright.api.test.config.ts",
-    "test:api:ui": "playwright test --config=playwright.api.test.config.ts --ui",
-    "dev:api:security": "playwright test --config=playwright.api.config.ts --grep @security",
-    "dev:api:security:ui": "playwright test --config=playwright.api.config.ts --ui --grep @security",
     "dev:all:ci": "playwright test --project=chromium --project=edge",
     "dev:aap:ci": "SOURCE=AAP playwright test --project=chromium_aap --project=edge_aap",
     "dev:san:ci": "SOURCE=SAN playwright test --project=chromium_san --project=edge_san",
@@ -48,12 +42,12 @@
     "@types/node": "^26.6.6",
     "audit-ci": "^7.1.0",
     "dotenv": "^18.0.9",
-    "eslint": "^10.14.0",
+    "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.1.8",
     "husky": "^9.1.7",
     "node-fetch": "^3.3.2",
     "npm-check-updates": "^23.1.1",
-    "playwright-ctrf-json-reporter": "^0.2.0",
+    "playwright-ctrf-json-reporter": "^0.4.0",
     "prettier": "3.9.10",
     "tsx": "^4.23.15",
     "typescript-eslint": "^8.72.1"
@@ -63,10 +57,7 @@
     "ts-node": "^10.9.2"
   },
   "overrides": {
-    "brace-expansion": "^5.0.12",
-    "eslint": {
-      "minimatch": "^11.0.1"
-    }
+    "brace-expansion": "^5.0.12"
   },
   "allowScripts": {
     "fsevents@2.3.2": true,
